@@ -1,8 +1,10 @@
-// Browser UI for MCP Lens. Imports the same scan engine the CLI uses and the
-// compiled knowledge base, then renders report and catalogue views.
+// MCP Lens browser app: a search-box front page over the Official MCP
+// Registry, a scan runner, a report view with client-side exports, and the
+// hidden knowledge-base views linked from the footer.
 
 import { scan } from '../engine/scan.js';
 import { KB } from '../engine/knowledge.js';
+import { reportToJson, reportToCsv, reportToXlsx, reportToPdf, reportToHtml, reportBaseName } from '../engine/report.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -18,123 +20,159 @@ function esc(s) {
 
 const kbById = new Map(KB.entries.map((e) => [e.id, e]));
 const CATEGORIES = KB.categories || [];
+const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
+const VIEWS = ['home', 'report', 'top10', 'attacks', 'defences', 'marketplaces', 'cli'];
 
-const STEP_ORDER = ['url', 'initialize', 'session', 'tools', 'resources', 'probe', 'analyze', 'score'];
-const STEP_LABEL = {
-  url: 'Checking the URL',
-  initialize: 'Starting the MCP handshake',
-  session: 'Checking session handling',
-  tools: 'Listing tools',
-  resources: 'Listing resources and prompts',
-  probe: 'Running header and error probes',
-  analyze: 'Analysing descriptions and annotations',
-  score: 'Scoring the findings',
-};
+let currentReport = null;
+let scanning = false;
 
-// ------------------------------------------------------------------ tabs ---
-function showTab(tab) {
-  const valid = ['scan', 'discover', 'top10', 'attacks', 'defences', 'cli'];
-  const t = valid.includes(tab) ? tab : 'scan';
-  for (const btn of $$('nav.tabs button')) {
-    if (btn.dataset.tab === t) btn.setAttribute('aria-current', 'page');
-    else btn.removeAttribute('aria-current');
+// ---------------------------------------------------------------- views ---
+function showView(name) {
+  const v = VIEWS.includes(name) ? name : 'home';
+  for (const id of VIEWS) {
+    const el = document.getElementById(`view-${id}`);
+    if (el) el.hidden = id !== v;
   }
-  for (const v of valid) {
-    const el = document.getElementById(`view-${v}`);
-    if (el) el.hidden = v !== t;
-  }
-  if (location.hash !== `#${t}`) history.replaceState(null, '', `#${t}`);
+  $('#topbar').hidden = v === 'home';
+  if (location.hash !== `#${v}`) history.replaceState(null, '', `#${v}`);
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-for (const btn of $$('nav.tabs button')) {
-  btn.addEventListener('click', () => showTab(btn.dataset.tab));
-}
-for (const link of $$('[data-goto]')) {
-  link.addEventListener('click', (e) => {
+for (const btn of $$('[data-nav]')) {
+  btn.addEventListener('click', (e) => {
     e.preventDefault();
-    showTab(link.dataset.goto);
+    showView(btn.dataset.nav);
   });
 }
-window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+window.addEventListener('hashchange', () => showView(location.hash.slice(1) || 'home'));
 
-// ---------------------------------------------------------------- scanning ---
-const form = $('#scan-form');
-const urlInput = $('#target-url');
-const tokenInput = $('#target-token');
-const runBtn = $('#run-btn');
-const progressEl = $('#progress');
-const stepsEl = $('#steps');
-const reportEl = $('#report');
-const emptyState = $('#empty-state');
-let running = false;
+// --------------------------------------------------------------- search ---
+const qInput = $('#q');
+const statusEl = $('#home-status');
+const resultsEl = $('#results');
+const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers';
 
-const SEV_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
-
-function renderSteps(events) {
-  const steps = [];
-  const done = new Set();
-  for (const ev of events) {
-    if (ev.type === 'step') {
-      if (!steps.find((s) => s.step === ev.step)) steps.push({ step: ev.step, message: ev.message });
-    } else if (ev.type === 'finding') {
-      done.add('finding');
+searchFormBind();
+function searchFormBind() {
+  $('#search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = qInput.value.trim();
+    if (!val) return;
+    if (/^https?:\/\//i.test(val)) {
+      runAudit(val, $('#target-token').value.trim());
+    } else {
+      registrySearch(val);
     }
-  }
-  stepsEl.innerHTML = steps
-    .map((s, i) => {
-      const isDone = i < steps.length - 1 || done.has('finding') || running === false;
-      return `<li class="${isDone ? 'done' : ''}">${esc(s.message)}</li>`;
-    })
-    .join('');
-  const idx = steps.length ? STEP_ORDER.indexOf(steps[steps.length - 1].step) : 0;
-  progressEl.value = Math.min(95, Math.max(12, (idx + 1) * 11));
+  });
+  $('#url-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const url = $('#target-url').value.trim();
+    if (url) runAudit(url, $('#target-token').value.trim());
+  });
 }
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (running) return;
-  const url = urlInput.value.trim();
-  if (!url) {
-    urlInput.focus();
+function remoteEndpoints(entry) {
+  const remotes = (entry.server && entry.server.remotes) || [];
+  return remotes
+    .filter((r) => r && r.url && /^https:/.test(r.url))
+    .map((r) => ({ url: r.url, type: r.type || 'streamable-http', headers: r.headers || [] }));
+}
+
+async function registrySearch(query) {
+  const btn = $('#search-btn');
+  btn.disabled = true;
+  statusEl.textContent = `Searching the Official MCP Registry for "${query}"…`;
+  resultsEl.innerHTML = '';
+  try {
+    const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
+    const data = await res.json();
+    renderRegistryResults(data.servers || [], query, data.metadata || {});
+  } catch (err) {
+    resultsEl.innerHTML = `<div class="error-box">Registry search failed: ${esc(err.message)}. The registry may be down or blocked; paste the server URL directly under "Audit a URL directly".</div>`;
+    statusEl.textContent = '';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderRegistryResults(items, query, meta) {
+  if (!items.length) {
+    statusEl.textContent = '';
+    resultsEl.innerHTML = `<div class="empty-state"><h3>No registry entries for "${esc(query)}"</h3><p>The Official MCP Registry had no match. Try another term or paste a URL to audit.</p></div>`;
     return;
   }
-  let token = tokenInput.value.trim();
-  if (token && !/^Bearer\s+/i.test(token) && !/^\w+\s+\S/.test(token)) token = `Bearer ${token}`;
-  running = true;
-  runBtn.disabled = true;
-  runBtn.textContent = 'Auditing…';
+  const scannable = items.filter((it) => remoteEndpoints(it).length).length;
+  statusEl.textContent = `${items.length} entr${items.length === 1 ? 'y' : 'ies'} in the Official MCP Registry, ${scannable} with a hosted endpoint${meta.nextCursor ? '. More exist; refine the search to narrow' : ''}.`;
+  resultsEl.innerHTML = items
+    .map((it) => {
+      const srv = it.server || {};
+      const metaO = (it._meta && it._meta['io.modelcontextprotocol.registry/official']) || {};
+      const remotes = remoteEndpoints(it);
+      const repo = srv.repository && srv.repository.url;
+      const pkgs = (srv.packages || []).map((p) => `${p.registryType || '?'}:${p.identifier || p.name || ''}`).join(', ');
+      const endpoint = remotes[0];
+      const extra = remotes.slice(1);
+      return `<article class="res">
+  <div class="res-main">
+    <h3>${esc(srv.name || 'unnamed')} <span>v${esc(srv.version || '?')}${metaO.status && metaO.status !== 'active' ? ' · ' + esc(metaO.status) : ''}</span></h3>
+    <p>${esc(srv.description || 'No description in the registry entry.')}</p>
+    <p class="res-meta">${endpoint
+      ? `<code>${esc(endpoint.url)}</code> <span class="chip">${esc(endpoint.type)}</span>${endpoint.headers.some((x) => x.isSecret) ? ' <span class="chip">needs key</span>' : ''}`
+      : pkgs
+        ? `No hosted endpoint. Distributed as ${esc(pkgs)} (local install).`
+        : 'No hosted endpoint and no package details.'}${repo ? ` <a href="${esc(repo)}" target="_blank" rel="noreferrer noopener">repository</a>` : ''}</p>
+    ${extra.length ? `<p class="res-meta">Other endpoints: ${extra.map((r) => `<code>${esc(r.url)}</code>`).join(' ')}</p>` : ''}
+  </div>
+  <div class="res-act">
+    ${endpoint ? `<button type="button" class="run-btn" data-url="${esc(endpoint.url)}">Audit</button>` : '<span class="chip">no endpoint</span>'}
+  </div>
+</article>`;
+    })
+    .join('');
+  for (const btn of $$('.run-btn', resultsEl)) {
+    btn.addEventListener('click', () => runAudit(btn.dataset.url, ''));
+  }
+}
+
+// ----------------------------------------------------------------- scan ---
+const progressEl = $('#report-progress');
+const reportEl = $('#report');
+const dlRow = $('#download-row');
+
+async function runAudit(url, tokenRaw) {
+  if (scanning) return;
+  scanning = true;
+  let token = (tokenRaw || '').trim();
+  if (token && !/^\w+\s+\S/.test(token)) token = `Bearer ${token}`;
+  currentReport = null;
   reportEl.innerHTML = '';
-  emptyState.hidden = true;
-  stepsEl.innerHTML = '';
-  progressEl.hidden = false;
-  progressEl.value = 8;
-  showTab('scan');
-  const events = [];
+  dlRow.hidden = true;
+  dlRow.innerHTML = '';
+  progressEl.textContent = `Auditing ${url}…`;
+  showView('report');
   try {
     const report = await scan({
       url,
       mode: 'browser',
       authHeader: token || null,
       onProgress: (ev) => {
-        events.push(ev);
-        renderSteps(events);
+        if (ev.type === 'step') progressEl.textContent = `Auditing ${url}: ${ev.message.toLowerCase()}…`;
       },
     });
+    currentReport = report;
+    progressEl.textContent = '';
     renderReport(report);
-    progressEl.value = 100;
+    renderDownloads(report);
   } catch (err) {
+    progressEl.textContent = '';
     reportEl.innerHTML = `<div class="error-box">${esc(err && err.message ? err.message : String(err))}</div>`;
-    progressEl.value = 0;
   } finally {
-    running = false;
-    runBtn.disabled = false;
-    runBtn.textContent = 'Run audit';
-    progressEl.hidden = true;
+    scanning = false;
   }
-});
+}
 
-// ---------------------------------------------------------------- report ---
+// --------------------------------------------------------------- report ---
 function sevChip(sev) {
   return `<span class="chip ${esc(sev)}"><span class="dot"></span>${esc(sev)}</span>`;
 }
@@ -151,7 +189,7 @@ function renderReport(report) {
   parts.push(`<dt>endpoint</dt><dd>${esc(report.url)}</dd>`);
   parts.push(`<dt>scanned</dt><dd>${esc(report.finishedAt.replace('T', ' ').slice(0, 19))} UTC · ${esc(report.mode)} mode</dd>`);
   if (report.protocol.serverInfo) parts.push(`<dt>server</dt><dd>${esc(JSON.stringify(report.protocol.serverInfo))}</dd>`);
-  if (report.protocol.version) parts.push(`<dt>protocol</dt><dd>${esc(report.protocol.version)}</dd>`);
+  if (report.protocol.version) parts.push(`<dt>protocol</dt><dd>${esc(report.protocol.version)}${report.protocol.era ? ` (${esc(report.protocol.era)})` : ''}</dd>`);
   parts.push(`<dt>session issued</dt><dd>${report.protocol.sessionIssued ? `yes (${esc(report.protocol.sessionIdLength)} chars)` : 'no'}</dd>`);
   parts.push(`<dt>inventory</dt><dd>${report.inventory.tools.length} tools · ${report.inventory.resources.length} resources · ${report.inventory.prompts.length} prompts</dd>`);
   parts.push(`</dl>`);
@@ -202,26 +240,60 @@ ${report.inventory.tools
   }
 
   reportEl.innerHTML = parts.join('\n');
-
-  // wire knowledge links
   for (const btn of $$('[data-kb]', reportEl)) {
     btn.addEventListener('click', () => {
-      showTab('attacks');
+      showView('attacks');
       openKnowledgeEntry(btn.dataset.kb);
     });
   }
-  // open the high severity findings by default in a short list
   for (const d of $$('details.finding', reportEl)) {
     if (d.classList.contains('sev-critical') || d.classList.contains('sev-high')) d.open = true;
   }
 }
 
-// -------------------------------------------------------------- knowledge ---
+// ------------------------------------------------------------ downloads ---
+function download(filename, data, mime) {
+  const blob = new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+const EXPORTS = {
+  json: { label: 'JSON', ext: 'json', mime: 'application/json', make: (r) => reportToJson(r) },
+  xlsx: { label: 'Excel', ext: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', make: (r) => reportToXlsx(r) },
+  pdf: { label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: (r) => reportToPdf(r) },
+  csv: { label: 'CSV', ext: 'csv', mime: 'text/csv;charset=utf-8', make: (r) => reportToCsv(r) },
+  html: { label: 'HTML', ext: 'html', mime: 'text/html;charset=utf-8', make: (r) => reportToHtml(r) },
+};
+
+function renderDownloads(report) {
+  dlRow.hidden = false;
+  dlRow.innerHTML = `<span class="dl-label">Download report</span>` + Object.entries(EXPORTS).map(([k, e]) => `<button type="button" class="dl-btn" data-dl="${k}">${esc(e.label)}</button>`).join('');
+  for (const btn of $$('[data-dl]', dlRow)) {
+    btn.addEventListener('click', () => {
+      if (!currentReport) return;
+      const exp = EXPORTS[btn.dataset.dl];
+      const base = reportBaseName(currentReport);
+      try {
+        download(`${base}.${exp.ext}`, exp.make(currentReport), exp.mime);
+      } catch (err) {
+        alert(`Export failed: ${err.message}`);
+      }
+    });
+  }
+}
+
+// ------------------------------------------------------------- knowledge ---
 function openKnowledgeEntry(id) {
   const el = document.getElementById(`kb-${id}`);
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    el.style.transition = 'border-color 0.2s';
     el.style.borderColor = 'var(--accent)';
     setTimeout(() => (el.style.borderColor = ''), 1800);
   }
@@ -233,10 +305,7 @@ function kbCard(e, { defenceMode = false } = {}) {
     .map((u) => `<a href="${esc(u)}" rel="noreferrer noopener" target="_blank">${esc(prettySource(u))}</a>`)
     .join('');
   const checks = (e.checks || []).length ? `<div class="kb-label">Scanner checks</div><p><code>${esc(e.checks.join('</code>, <code>'))}</code></p>` : '';
-  const refs = [
-    ...(e.owasp || []).map((o) => `<span class="chip">${esc(o)}</span>`),
-    ...(e.mcpstg || []).map((o) => `<span class="chip">${esc(o)}</span>`),
-  ].join(' ');
+  const refs = [...(e.owasp || []).map((o) => `<span class="chip">${esc(o)}</span>`), ...(e.mcpstg || []).map((o) => `<span class="chip">${esc(o)}</span>`)].join(' ');
   if (defenceMode) {
     return `<article class="kb-entry" id="def-${esc(e.id)}">
   <div class="kb-entry-head"><h3>${esc(e.title)}</h3>${severity}<span class="kb-slug">${esc(e.id)}</span></div>
@@ -272,7 +341,6 @@ function prettySource(u) {
 }
 
 function renderKnowledge() {
-  // Category navigation
   const groups = new Map();
   for (const e of KB.entries) {
     const cat = e.category || 'other';
@@ -285,14 +353,9 @@ function renderKnowledge() {
   };
 
   const nav = $('#attacks-nav');
-  nav.innerHTML =
-    `<h2>Categories</h2>` +
-    [...groups.keys()]
-      .map((cat) => `<a href="#cat-${esc(cat)}" data-cat="${esc(cat)}">${esc(labelFor(cat))} <span style="color:var(--faint)">${groups.get(cat).length}</span></a>`)
-      .join('');
+  nav.innerHTML = `<h2>Categories</h2>` + [...groups.keys()].map((cat) => `<a href="#cat-${esc(cat)}" data-cat="${esc(cat)}">${esc(labelFor(cat))} <span style="color:var(--faint)">${groups.get(cat).length}</span></a>`).join('');
 
-  const attacksList = $('#attacks-list');
-  attacksList.innerHTML = [...groups.entries()]
+  $('#attacks-list').innerHTML = [...groups.entries()]
     .map(
       ([cat, entries]) => `<section id="cat-${esc(cat)}" style="scroll-margin-top:80px">
   <h2 style="font-size:18px;margin:26px 0 10px;font-weight:620">${esc(labelFor(cat))}</h2>
@@ -301,9 +364,7 @@ function renderKnowledge() {
     )
     .join('');
 
-  // defences grouped by category, condensed order
-  const defences = $('#defences-list');
-  defences.innerHTML = [...groups.entries()]
+  $('#defences-list').innerHTML = [...groups.entries()]
     .map(
       ([cat, entries]) => `<section>
   <h2 style="font-size:18px;margin:26px 0 10px;font-weight:620">${esc(labelFor(cat))}</h2>
@@ -346,7 +407,7 @@ function renderTop10() {
     .join('');
   for (const btn of $$('#top10-list [data-kb]')) {
     btn.addEventListener('click', () => {
-      showTab('attacks');
+      showView('attacks');
       openKnowledgeEntry(btn.dataset.kb);
     });
   }
@@ -364,88 +425,9 @@ function renderTop10() {
     .join('');
 }
 
-// -------------------------------------------------------------- registry ---
-const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers';
-
-function remoteEndpoints(entry) {
-  const remotes = (entry.server && entry.server.remotes) || [];
-  return remotes
-    .filter((r) => r && r.url && /^https:/.test(r.url))
-    .map((r) => ({ url: r.url, type: r.type || 'streamable-http', headers: r.headers || [] }));
-}
-
-function renderRegistryResults(items, query, opts = {}) {
-  const box = $('#discover-results');
-  const parts = [];
-  if (!items.length) {
-    parts.push(`<div class="empty-state"><h3>No registry entries for "${esc(query)}"</h3><p>The Official MCP Registry had no match. Try another term, or search one of the marketplaces below.</p></div>`);
-  }
-  for (const it of items) {
-    const srv = it.server || {};
-    const meta = (it._meta && it._meta['io.modelcontextprotocol.registry/official']) || {};
-    const remotes = remoteEndpoints(it);
-    const repo = srv.repository && srv.repository.url;
-    const pkgs = (srv.packages || []).map((p) => `${p.registryType || '?'}:${p.identifier || p.name || ''}`).join(', ');
-    parts.push(`<article class="finding" style="border-left-color:var(--line)">
-  <div class="f-body" style="border-top:0;padding-top:14px">
-    <div class="kb-entry-head"><h3 style="margin:0;font-size:15.5px">${esc(srv.name || 'unnamed')}</h3><span class="kb-slug">v${esc(srv.version || '?')}${meta.isLatest === false ? ' · older version' : ''}${meta.status ? ' · ' + esc(meta.status) : ''}</span></div>
-    <p style="margin:6px 0 0">${esc(srv.description || 'No description in the registry entry.')}</p>
-    <div class="kb-label">Hosted endpoints</div>
-    ${remotes.length
-      ? remotes.map((r) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><code style="font-size:12px">${esc(r.url)}</code><span class="chip">${esc(r.type)}</span>${r.headers.some((x) => x.isSecret) ? '<span class="chip">needs key</span>' : ''}<button type="button" class="scan-endpoint" data-url="${esc(r.url)}">Scan this endpoint</button></div>`).join('')
-      : `<p style="margin:0;color:var(--faint)">No hosted endpoint in the entry. ${pkgs ? `Distributed as ${esc(pkgs)} (local install, no URL to scan).` : 'No package info either.'}</p>`}
-    ${repo ? `<div class="sources" style="margin-top:8px"><a href="${esc(repo)}" target="_blank" rel="noreferrer noopener">repository</a></div>` : ''}
-  </div>
-</article>`);
-  }
-  box.innerHTML = parts.join('\n');
-  for (const btn of $$('.scan-endpoint', box)) {
-    btn.addEventListener('click', () => {
-      const url = btn.dataset.url;
-      urlInput.value = url;
-      showTab('scan');
-      form.requestSubmit();
-    });
-  }
-}
-
-async function searchRegistry(query) {
-  const btn = $('#discover-btn');
-  const prog = $('#discover-progress');
-  const status = $('#discover-status');
-  btn.disabled = true;
-  prog.hidden = false;
-  prog.value = 20;
-  status.textContent = `Searching the Official MCP Registry for "${query}"…`;
-  $('#discover-results').innerHTML = '';
-  try {
-    const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20`, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
-    prog.value = 70;
-    const data = await res.json();
-    const items = data.servers || [];
-    renderRegistryResults(items, query);
-    const scannable = items.filter((it) => remoteEndpoints(it).length).length;
-    status.textContent = `${items.length} entr${items.length === 1 ? 'y' : 'ies'} in the registry, ${scannable} with a hosted endpoint. ${data.metadata && data.metadata.nextCursor ? 'More results exist; refine the search to narrow.' : ''}`;
-    if (!items.length) status.textContent = `Nothing found for "${query}" in the Official MCP Registry.`;
-  } catch (err) {
-    $('#discover-results').innerHTML = `<div class="error-box">Registry search failed: ${esc(err.message)}. The registry may be down or blocked; use the marketplace links below.</div>`;
-    status.textContent = '';
-  } finally {
-    btn.disabled = false;
-    prog.hidden = true;
-  }
-}
-
-$('#discover-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const q = $('#discover-q').value.trim();
-  if (q) searchRegistry(q);
-});
-
 function renderMarketplaces() {
   const list = $('#marketplaces-list');
-  if (!KB.marketplaces || !KB.marketplaces.length) return;
+  if (!list || !KB.marketplaces) return;
   list.innerHTML = KB.marketplaces
     .map((m) => `<article class="finding" style="border-left-color:var(--line)">
   <div class="f-body" style="border-top:0;padding-top:14px">
@@ -460,5 +442,4 @@ function renderMarketplaces() {
 renderKnowledge();
 renderTop10();
 renderMarketplaces();
-renderTop10();
-showTab(location.hash.slice(1) || 'scan');
+showView(location.hash.slice(1) || 'home');

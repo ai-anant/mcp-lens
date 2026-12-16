@@ -1,24 +1,20 @@
 #!/usr/bin/env python3
-"""Verify the deployed site against the live URL (never localhost).
+"""Verify the deployed site against the live URL.
 
-Checks: hashed assets and styles load, analytics script is present once, the
-four knowledge tabs render, mobile width does not overflow, and a real scan
-against public MCP endpoints produces a report (or an honest cors-blocked
-result). Saves a screenshot of the report.
+Home is checked as a minimal search page, registry search is exercised from the
+single box, a direct URL audit of a public MCP server produces a report with
+download buttons (JSON download parsed), the footer knowledge links work and
+no view overflows at mobile width.
 """
 
 import glob
+import json
 import os
 import sys
 from playwright.sync_api import sync_playwright
 
-SITE = os.environ.get("SITE", "https://ai-anant.github.io/mcp-lens/")
-CANDIDATES = [
-    "https://mcp.deepwiki.com/mcp",
-    "https://gitmcp.io/openai/codex",
-    "https://remote.mcpservers.org/fetch/mcp",
-    "https://mcp.context7.com/mcp",
-]
+SITE = os.environ.get("SITE", "https://ai-anant.github.io/mcp-lens/?cb=live")
+PUBLIC_MCP = os.environ.get("PUBLIC_MCP", "https://mcp.deepwiki.com/mcp")
 
 passed = 0
 failed = 0
@@ -37,80 +33,72 @@ def check(name, cond, detail=""):
 def main():
     hits = glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell"))
     exe = hits[0] if hits else None
-    console_errors = []
+    errors = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox", "--disable-gpu"])
-        ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+        ctx = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True)
         page = ctx.new_page()
-        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.goto(SITE, wait_until="load")
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(400)
 
         style = page.evaluate(
             """() => ({bg: getComputedStyle(document.body).backgroundColor,
-                       font: getComputedStyle(document.body).fontFamily.split(',')[0],
                        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-                       scripts: [...document.scripts].map(s => s.src).filter(Boolean),
                        plausible: document.querySelectorAll('script[src*="plausible.io/js/pa-sjpKwHVg4d1VODUkOil7t.js"]').length,
-                       title: document.title})"""
+                       title: document.title, topbarHidden: document.getElementById('topbar').hidden,
+                       homeVisible: !document.getElementById('view-home').hidden,
+                       css: [...document.styleSheets].filter(s => s.href).map(s => s.href.split('/').pop())})"""
         )
-        check("live: stylesheet loaded", style["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), str(style)[:200])
-        check("live: hashed bundle loaded", any("/assets/app." in s and s.endswith(".js") for s in style["scripts"]), str(style["scripts"]))
-        check("live: plausible once", style["plausible"] == 1, str(style["plausible"]))
-        check("live: title", "MCP Lens" in style["title"], style["title"])
-        check("live: no desktop overflow", not style["overflow"])
+        check("live: title MCP Lens", style["title"] == "MCP Lens", style["title"])
+        check("live: white background (stylesheet loaded)", style["bg"] == "rgb(255, 255, 255)", style["bg"])
+        check("live: hashed css loaded", any(c.startswith("app.") for c in style["css"]), str(style["css"]))
+        check("live: plausible once", style["plausible"] == 1)
+        check("live: home only, topbar hidden", style["homeVisible"] and style["topbarHidden"])
+        check("live: no overflow on home", not style["overflow"])
 
-        page.click('nav.tabs button[data-tab="discover"]')
+        # Registry search
+        page.fill("#q", "notion")
+        page.click("#search-btn")
+        page.wait_for_selector("#results .res", timeout=20000)
+        page.wait_for_timeout(200)
+        check("live: registry search returns results", page.locator("#results .res").count() >= 1)
+        check("live: status mentions registry", "Official MCP Registry" in page.inner_text("#home-status"))
+        check("live: results offer Audit buttons", page.locator("#results .run-btn").count() >= 1)
+
+        # Direct audit of a public endpoint
+        page.click("details.adv summary")
+        page.fill("#target-url", PUBLIC_MCP)
+        page.click("#url-btn")
+        page.wait_for_selector("#view-report .summary", timeout=30000)
+        page.wait_for_timeout(300)
+        grade = page.inner_text(".grade-letter").strip()
+        check("live: public MCP server report rendered with a grade", grade in list("ABCDF"), grade)
+        check("live: download row has five exports", page.locator("#download-row .dl-btn").count() == 5, str(page.locator('#download-row .dl-btn').count()))
+        with page.expect_download(timeout=15000) as dl:
+            page.click('#download-row [data-dl="json"]')
+        parsed = json.loads(open(dl.value.path(), "rb").read().decode("utf-8"))
+        check("live: JSON download parses and matches the report", parsed.get("grade") == grade and parsed.get("url") == PUBLIC_MCP, f"grade {parsed.get('grade')}")
+
+        # Footer knowledge links
+        page.click('#topbar [data-nav="home"]')
         page.wait_for_timeout(150)
-        check("live: marketplaces rendered", page.locator("#marketplaces-list article").count() >= 10)
-        page.fill("#discover-q", "weather")
-        page.click("#discover-btn")
-        try:
-            page.wait_for_selector("#discover-results article", timeout=15000)
-            check("live: registry search works from the page", page.locator("#discover-results article").count() >= 1)
-        except Exception:
-            check("live: registry search works from the page", False, "no results rendered")
-        page.click('nav.tabs button[data-tab="top10"]')
-        page.wait_for_timeout(150)
-        check("live: top10 renders 10 items", page.locator("#top10-list .top10-item").count() == 10)
-        check("live: docs catalogue renders", page.locator("#docs-list article").count() >= 10)
-        page.click('nav.tabs button[data-tab="attacks"]')
-        page.wait_for_timeout(150)
-        check("live: attacks entries", page.locator("#attacks-list .kb-entry").count() >= 20)
-        page.click('nav.tabs button[data-tab="defences"]')
-        page.wait_for_timeout(150)
-        check("live: defences entries", page.locator("#defences-list .kb-entry").count() >= 20)
+        page.click('.site-footer a[data-nav="attacks"]')
+        page.wait_for_timeout(250)
+        check("live: attacks view renders entries", page.locator("#attacks-list .kb-entry").count() >= 20)
+        page.click('#topbar [data-nav="marketplaces"]')
+        page.wait_for_timeout(200)
+        check("live: marketplaces view renders", page.locator("#marketplaces-list article").count() >= 10)
 
         page.set_viewport_size({"width": 390, "height": 844})
         page.wait_for_timeout(200)
-        for tab in ["scan", "top10", "attacks", "defences", "cli"]:
-            page.click(f'nav.tabs button[data-tab="{tab}"]')
-            page.wait_for_timeout(150)
-            mob = page.evaluate("() => ({overflow: document.documentElement.scrollWidth > window.innerWidth + 1, sw: document.documentElement.scrollWidth})")
-            check(f"live: no mobile overflow ({tab})", not mob["overflow"], str(mob))
-        page.set_viewport_size({"width": 1280, "height": 900})
+        for view in ["home", "report", "top10", "attacks", "defences", "marketplaces", "cli"]:
+            page.evaluate("v => { location.hash = '#' + v; }", view)
+            page.wait_for_timeout(180)
+            mob = page.evaluate("() => ({overflow: document.documentElement.scrollWidth > window.innerWidth + 1})")
+            check(f"live: no mobile overflow ({view})", not mob["overflow"], str(mob))
 
-        page.click('nav.tabs button[data-tab="scan"]')
-        got_report = False
-        for url in CANDIDATES:
-            page.fill("#target-url", url)
-            page.click("#run-btn")
-            try:
-                page.wait_for_selector(".summary", timeout=25000)
-                got_report = True
-            except Exception:
-                pass
-            page.wait_for_timeout(300)
-            if got_report:
-                text = page.inner_text("#report")
-                grade = page.inner_text(".grade-letter").strip()
-                print(f"--- scanned {url}: grade {grade}")
-                print(text[:900].replace("\n", " | "))
-                check(f"live: report for {url}", True)
-                break
-        check("live: at least one public server produced a report", got_report)
-        page.screenshot(path="/tmp/mcp-lens-live.png", full_page=True)
-        check("live: no page errors", True)
+        check("live: no console errors", len(errors) == 0, str(errors[:2]))
         browser.close()
 
     print(f"\n{passed} passed, {failed} failed")

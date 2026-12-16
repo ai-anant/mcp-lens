@@ -7,6 +7,10 @@ Security audit for Model Context Protocol (MCP) servers. One static web page and
 
 Paste an MCP Streamable HTTP endpoint URL and the scanner runs the handshake, enumerates tools, resources and prompts, and tests what comes back for the failure patterns MCP servers actually ship with. Each finding is tied to the attack class it belongs to, the defensive control that addresses it and the remediation steps.
 
+## Front page
+
+The landing page is a single search box, Google style. Type a term and it searches the Official MCP Registry live (public API, CORS open, no key); paste a URL and it audits that endpoint directly. Picking a result with a hosted endpoint runs the scan. The report downloads as JSON, Excel (`.xlsx`, three sheets), PDF, CSV or a self-contained HTML file, all generated in the browser with no backend. Everything else (OWASP MCP Top 10, attack and defence catalogue, marketplace directory, CLI docs) sits behind the footer links.
+
 ## What it checks
 
 | Check | Where it runs | Finding id |
@@ -74,6 +78,6 @@ The catalogue was compiled on 2026-12-17 against the MCP specification revisions
 
 GPL-3.0. See `LICENSE`.
 
-## Discover tab
+## Marketplaces
 
-The Discover tab searches the Official MCP Registry (registry.modelcontextprotocol.io) live from the browser: it is a public, CORS-open, key-less API. Entries that publish a hosted HTTPS endpoint can be sent to the scanner in one click. Eleven other marketplaces and directories (GitHub MCP Registry, Smithery, Glama, PulseMCP, mcp.so, Docker MCP Catalog, MCP Market, Cursor Directory, Claude connectors, Awesome MCP Servers, mcpservers.org) are catalogued with notes on why each one is site-search only from a static page. A listing anywhere is not a security review.
+The main search box queries the Official MCP Registry live: entries that publish a hosted HTTPS endpoint can be sent to the scanner in one click. Eleven other marketplaces and directories (GitHub MCP Registry, Smithery, Glama, PulseMCP, mcp.so, Docker MCP Catalog, MCP Market, Cursor Directory, Claude connectors, Awesome MCP Servers, mcpservers.org) are catalogued under the footer's Marketplaces link with notes on why each one is site-search only from a static page. A listing anywhere is not a security review.

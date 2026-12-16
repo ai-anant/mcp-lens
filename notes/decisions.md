@@ -32,3 +32,10 @@ Compiled 2026-12-17. One line of rationale per decision.
 ## Research inputs
 
 `notes/research/` holds the raw research: `research-spec.json`/`.md` (spec requirements and testable assertions from the live modelcontextprotocol.io pages), `research-attacks.json`/`.md` (attack and incident catalogue with fetched URLs), `owasp-mcpstg-tests.json` (all 81 MCPSTG tests extracted from the OWASP testing guide clone).
+
+## Front page and exports (later iteration)
+
+- **Minimal home.** One centred search box, no visible navigation panels. The box accepts a search term (Official MCP Registry live search) or a URL (direct audit). Everything else lives behind footer links and the top bar shown only on non-home views. Rationale: the ask was a Google-style front page.
+- **Exports are generated in the browser.** JSON, CSV and HTML are strings; `.xlsx` is a stored ZIP built by hand (three sheets: Summary, Findings, Tools); the PDF is a hand-written multi-page text document. No dependency added to the bundle for an export. Verified with openpyxl and pypdf.
+- **Report module separate from the UI.** `src/engine/report.js` holds the exporters so Node tests can assert on them without a browser.
+- **Light theme.** The previous dark layout went away with the redesign; chips, severity colours and knowledge cards were carried over on a white palette.

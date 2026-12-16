@@ -61,8 +61,9 @@ const plausibleCount = (out.match(/plausible\.io\/js\/pa-sjpKwHVg4d1VODUkOil7t\.
 if (plausibleCount !== 1) gate.push(`analytics snippet must appear exactly once, found ${plausibleCount}`);
 if (/\{\{[A-Za-z_]+\}\}|__CSS__|__JS__/.test(out)) gate.push('unreplaced template placeholder in index.html');
 if (/(?:src|href)=["']https?:\/\/(localhost|127\.0\.0\.1)/.test(out)) gate.push('asset or link points at localhost in published html');
-if (!/data-tab="scan"/.test(out)) gate.push('tab markup missing');
+if (!/id="search-form"/.test(out) || !/id="view-home"/.test(out)) gate.push('home search markup missing');
 if (!/id="marketplaces-list"/.test(out)) gate.push('marketplaces list missing from html');
+if (!/id="download-row"/.test(out)) gate.push('download row missing from html');
 if (!/registry.modelcontextprotocol\.io/.test(out)) gate.push('official registry reference missing');
 if (!existsSync(resolve(dist, '.nojekyll'))) gate.push('.nojekyll missing');
 

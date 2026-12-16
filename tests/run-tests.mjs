@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { scan } from '../src/engine/scan.js';
+import { reportToJson, reportToCsv, reportToXlsx, reportToPdf, reportToHtml, reportBaseName } from '../src/engine/report.js';
 import { startMock } from './mock-server.mjs';
 
 const mock = await startMock();
@@ -124,6 +125,47 @@ test('browser mode: runs without CLI-only probes and lists notTested', () => {
   assert.ok(Array.isArray(browserish.notTested) && browserish.notTested.length >= 3);
   assert.ok(!ids(browserish).includes('origin-validation-missing'), 'origin probe must not run in browser mode');
   assert.ok(ids(browserish).includes('tool-description-injection'));
+});
+
+// 5b. Report exporters (used by the page's download buttons)
+test('export: JSON round-trips and carries the grade and findings', () => {
+  const parsed = JSON.parse(reportToJson(vuln));
+  assert.equal(parsed.grade, vuln.grade);
+  assert.equal(parsed.findings.length, vuln.findings.length);
+});
+test('export: CSV has a header and every finding id', () => {
+  const csv = reportToCsv(vuln);
+  assert.ok(csv.startsWith('\uFEFF"Severity","Finding id"'));
+  for (const f of vuln.findings) assert.ok(csv.includes(`"${f.id}"`), f.id);
+});
+test('export: XLSX is a stored ZIP carrying the three sheets', () => {
+  const bytes = reportToXlsx(vuln);
+  assert.equal(String.fromCharCode(bytes[0], bytes[1]), 'PK');
+  const text = new TextDecoder().decode(bytes);
+  for (const needle of ['[Content_Types].xml', 'xl/workbook.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/sheet3.xml', 'Summary', 'Findings', 'Tools']) {
+    assert.ok(text.includes(needle), `missing ${needle}`);
+  }
+  assert.ok(text.includes('tool-description-injection'));
+});
+test('export: PDF has a header, trailer and the report text', () => {
+  const bytes = reportToPdf(vuln);
+  const text = new TextDecoder().decode(bytes);
+  assert.ok(text.startsWith('%PDF-1.4'));
+  assert.ok(text.trimEnd().endsWith('%%EOF'));
+  assert.ok(text.includes('MCP Lens report'));
+  assert.ok(text.includes('x'));
+  assert.ok(/\/Type \/Page/.test(text));
+});
+test('export: HTML is a self-contained document', () => {
+  const html = reportToHtml(vuln);
+  assert.ok(html.startsWith('<!doctype html>'));
+  assert.ok(html.includes('Tool description contains prompt-injection'));
+  assert.ok(html.includes('Tool inventory'));
+});
+test('export: base name is filesystem safe', () => {
+  const base = reportBaseName(vuln);
+  assert.match(base, /^mcp-lens-127\.0\.0\.1-[0-9TZ-]+\.?[0-9]*Z?$/);
+  assert.ok(!/[\\/:*?"<>|]/.test(base));
 });
 
 // 6. Bad input
