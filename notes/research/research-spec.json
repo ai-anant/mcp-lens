@@ -1,0 +1,399 @@
+{
+  "compiled_at": "2026-12-17",
+  "scope": "MCP protocol/security requirements relevant to an external auditor scanning an MCP server URL. All statements below are from fetched pages; source_url is given per item.",
+  "transport_requirements": [
+    {
+      "requirement": "Latest revision (2026-07-28): the server MUST provide a single HTTP endpoint path (the \"MCP endpoint\") that accepts POST (e.g. https://example.com/mcp). Each JSON-RPC request or notification is its own HTTP POST.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "Client MUST use HTTP POST for JSON-RPC messages and MUST include an Accept header listing both application/json and text/event-stream.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "Client MUST include the request metadata headers on each POST (MCP-Protocol-Version; Mcp-Method on all requests; Mcp-Name on tools/call, resources/read, prompts/get). The body MUST be a single JSON-RPC request or notification; the client MUST NOT send JSON-RPC responses.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "If the POST body is a notification: server MUST return HTTP 202 Accepted with no body when accepted; otherwise an HTTP error status (e.g. 400). If the body is a request: server MUST return either Content-Type: application/json (single JSON object) or Content-Type: text/event-stream; the client MUST support both.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "On an SSE response stream (2026-07-28): notifications MUST relate to the originating request; the server MUST NOT send independent JSON-RPC requests (server-to-client interactions are embedded in InputRequiredResult); the final response SHOULD terminate the stream; the server SHOULD include X-Accel-Buffering: no; servers are encouraged to emit SSE comment keep-alives on long-lived streams.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "2026-07-28 removed the HTTP GET stream endpoint, protocol-level sessions, and Last-Event-ID resumability. A server supporting only this revision and receiving legacy traffic SHOULD answer HTTP GET or DELETE to the MCP endpoint with 405 Method Not Allowed, ignore Mcp-Session-Id (never mint or echo session IDs), and ignore Last-Event-ID.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "If the server does not implement the requested RPC method it MUST respond 404 Not Found with JSON-RPC error code -32601 (Method not found). Unsupported protocol version MUST return 400 Bad Request and UnsupportedProtocolVersionError (-32022) listing supported versions.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "Cancellation (2026-07-28): closing the SSE response stream MUST be treated by the server as cancellation of that request; the server MUST NOT send further messages for it.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "requirement": "2025-11-25 and earlier Streamable HTTP: the server MUST provide a single HTTP endpoint path supporting both POST and GET; each JSON-RPC message is a new HTTP POST with Accept listing both application/json and text/event-stream; a POSTed notification gets 202 Accepted with no body; a request gets either text/event-stream or application/json.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "2025-11-25 and earlier: client MAY issue HTTP GET to the MCP endpoint to open an SSE stream (Accept: text/event-stream); server MUST return text/event-stream or 405 Method Not Allowed. Server MAY send JSON-RPC requests and notifications on the GET stream, MUST NOT send a JSON-RPC response unless resuming, and MAY close the stream; client MAY close at any time.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "Multiple SSE connections (2025-11-25 and earlier): client MAY stay connected to multiple SSE streams; server MUST send each JSON-RPC message on only one stream (MUST NOT broadcast the same message across streams).",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "Resumability (2025-03-26 through 2025-11-25): servers MAY attach SSE event IDs; IDs MUST be globally unique across all streams within that session (or all streams for that client if no session management), and SHOULD encode the originating stream. Client resumes with HTTP GET plus Last-Event-ID; server MUST NOT replay messages that would have been delivered on a different stream. Resumption is always via HTTP GET regardless of how the stream started. Servers SHOULD send an SSE event with a retry field before closing and clients MUST respect it.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "stdio (all revisions): client launches the server as a subprocess; messages are newline-delimited JSON-RPC and MUST NOT contain embedded newlines; server MAY write UTF-8 to stderr (2025-11-25 clarifies stderr may carry any logging, not only errors); server MUST NOT write non-MCP data to stdout.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "Custom transports MAY be implemented but MUST preserve the JSON-RPC message format, message patterns and per-request metadata model (2026-07-28); earlier wording: MUST preserve JSON-RPC message format and lifecycle requirements.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports"
+    },
+    {
+      "requirement": "2026-07-28 is stateless: every request carries protocol version and capabilities in _meta (io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities); servers MUST NOT rely on prior requests over the same connection for context; servers MUST implement server/discover; there is no initialize handshake and servers do not initiate JSON-RPC requests.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/index"
+    }
+  ],
+  "origin_validation": {
+    "summary": "MCP Streamable HTTP requires Origin header validation to prevent DNS rebinding. 2025-03-26 and 2025-06-18: \"Servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks\"; when running locally servers SHOULD bind only to 127.0.0.1 rather than 0.0.0.0; servers SHOULD implement proper authentication for all connections. Beginning with 2025-11-25 (listed as a clarification, PR #1439) and continued in 2026-07-28: \"If the Origin header is present and invalid, servers MUST respond with HTTP 403 Forbidden. The HTTP response body MAY comprise a JSON-RPC error response that has no id.\" The spec does not prescribe which Origins are valid and does not state a CORS policy.",
+    "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http",
+    "sources_by_revision": [
+      {
+        "revision": "2025-03-26",
+        "quote": "Servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks",
+        "has_403_clause": false,
+        "source_url": "https://modelcontextprotocol.io/specification/2025-03-26/basic/transports"
+      },
+      {
+        "revision": "2025-06-18",
+        "quote": "Servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks",
+        "has_403_clause": false,
+        "source_url": "https://modelcontextprotocol.io/specification/2025-06-18/basic/transports"
+      },
+      {
+        "revision": "2025-11-25",
+        "quote": "Servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks. If the Origin header is present and invalid, servers MUST respond with HTTP 403 Forbidden.",
+        "has_403_clause": true,
+        "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+      },
+      {
+        "revision": "2026-07-28",
+        "quote": "Servers MUST validate the Origin header on all incoming connections to prevent DNS rebinding attacks. If the Origin header is present and invalid, servers MUST respond with HTTP 403 Forbidden. The HTTP response body MAY comprise a JSON-RPC error response that has no id.",
+        "has_403_clause": true,
+        "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+      }
+    ],
+    "cors_note": "No CORS rule (Access-Control-Allow-Origin / preflight behavior) appears in any fetched MCP specification page; the terms CORS and cross-origin had zero occurrences in the fetched spec pages for transports, authorization, security best practices, and tools. CORS headers observed on a server are not governed by MCP.",
+    "host_note": "No requirement to validate the HTTP Host header was found in the fetched spec pages; DNS-rebinding mitigation is expressed only as Origin validation plus localhost binding."
+  },
+  "auth_requirements": [
+    {
+      "requirement": "Authorization is OPTIONAL. When supported: implementations using an HTTP-based transport SHOULD conform to the authorization spec; STDIO implementations SHOULD NOT and should retrieve credentials from the environment; alternative transports MUST follow established security best practices for their protocol.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "MCP servers MUST implement OAuth 2.0 Protected Resource Metadata (RFC 9728); MCP clients MUST use Protected Resource Metadata for authorization server discovery. The Protected Resource Metadata document returned by the server MUST include the authorization_servers field containing at least one authorization server.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+    },
+    {
+      "requirement": "MCP servers MUST implement one of two discovery mechanisms: (a) include the resource metadata URL in the WWW-Authenticate header under resource_metadata on 401 Unauthorized (RFC 9728 Section 5.1), or (b) serve metadata at a well-known URI: path-suffixed e.g. https://example.com/public/mcp -> https://example.com/.well-known/oauth-protected-resource/public/mcp, or root https://example.com/.well-known/oauth-protected-resource. Clients MUST support both and prefer the URL parsed from WWW-Authenticate, otherwise falling back to the path-suffixed URI then root.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+    },
+    {
+      "requirement": "MCP clients MUST be able to parse WWW-Authenticate headers and respond appropriately to HTTP 401 Unauthorized responses from the MCP server.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+    },
+    {
+      "requirement": "Authorization servers MUST implement OAuth 2.1 with appropriate security measures for confidential and public clients, and MUST provide at least one discovery mechanism: OAuth 2.0 Authorization Server Metadata (RFC 8414) or OpenID Connect Discovery 1.0; MCP clients MUST support both. MCP uses the default oauth-authorization-server well-known URI suffix (no application-specific suffix) and clients MUST attempt multiple well-known endpoints.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "MCP clients MUST obtain a client ID via one of: Client ID Metadata Documents, pre-registration, or Dynamic Client Registration (selection priority defined in Client Registration). Authorization servers and clients SHOULD support OAuth Client ID Metadata Documents; Dynamic Client Registration (RFC 7591) is deprecated as of 2026-07-28 but MAY be supported for backwards compatibility.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "MCP clients MUST implement Resource Indicators for OAuth 2.0 (RFC 8707): the resource parameter MUST be included in both authorization requests and token requests, MUST identify the MCP server the client intends to use the token with, and MUST use the canonical URI of the MCP server.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "Servers SHOULD include a scope parameter in the WWW-Authenticate challenge as defined in RFC 6750 Section 3; example: 401 with WWW-Authenticate: Bearer resource_metadata=\"https://mcp.example.com/.well-known/oauth-protected-resource\", scope=\"files:read\". Clients MUST treat the scopes in the challenge as authoritative for the current operation.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "Runtime insufficient-scope errors: server SHOULD respond HTTP 403 Forbidden with WWW-Authenticate Bearer parameters error=\"insufficient_scope\", scope=\"required_scope1 required_scope2\", resource_metadata=<PRM URI>, optional error_description. Example in spec includes error=\"insufficient_scope\" and resource_metadata.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "requirement": "MCP clients MUST send the authorization on every HTTP request: \"MCP client MUST use the Authorization request header field defined in OAuth 2.1 Section 5.1.1: Authorization: Bearer <token> ... authorization MUST be included in every HTTP request from client to server, even if they are part of the same logical session.\"",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization"
+    },
+    {
+      "requirement": "Token validation: MCP servers MUST validate access tokens before processing the request, ensure the token was issued specifically for the MCP server, follow OAuth 2.1 Section 5.2 for inbound token validation, MUST only accept tokens intended for themselves (audience claim or equivalent recipient verification), and MUST NOT pass through the client token to upstream APIs (token passthrough is forbidden).",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+    },
+    {
+      "requirement": "\"MCP servers MUST NOT accept any tokens that were not explicitly issued for the MCP server.\" Token passthrough is described as explicitly forbidden.",
+      "source_url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+    },
+    {
+      "requirement": "Authorization servers SHOULD include the iss parameter in authorization responses per RFC 9207 and MUST advertise it via authorization_response_iss_parameter_supported: true. Clients MUST validate a present iss against the recorded issuer before redeeming the authorization code. Clients MUST key persisted credentials by issuer identifier, MUST NOT reuse them with a different authorization server, and MUST re-register when the authorization server changes.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    {
+      "requirement": "2025-06-18 baseline: servers MUST implement RFC 9728 Protected Resource Metadata with authorization_servers; MUST use WWW-Authenticate on 401 to indicate the resource metadata URL; authorization servers MUST provide RFC 8414 metadata; clients MUST implement RFC 8707 resource parameter; servers MUST validate token audience and MUST NOT pass tokens through.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+    },
+    {
+      "requirement": "2025-11-25 changes: Protected Resource Metadata discovery aligned with RFC 9728 making the WWW-Authenticate header optional with fallback to the .well-known endpoint (SEP-985); incremental scope consent via WWW-Authenticate (SEP-835); OAuth Client ID Metadata Documents added as recommended client registration (SEP-991); OpenID Connect Discovery 1.0 supported for authorization server discovery (PR #797).",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/changelog"
+    },
+    {
+      "requirement": "2025-03-26 baseline: authorization uses OAuth 2.1, Authorization Server Metadata (RFC 8414) and Dynamic Client Registration (RFC 7591). The 2025-03-26 authorization page contains no Protected Resource Metadata, no RFC 8707 resource parameter, and no WWW-Authenticate requirement.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-03-26/basic/authorization"
+    }
+  ],
+  "session_requirements": [
+    {
+      "requirement": "2025-03-26 through 2025-11-25: a server using Streamable HTTP MAY assign a session ID at initialization by including it in an Mcp-Session-Id (spelled MCP-Session-Id in the 2025-11-25 page) header on the HTTP response containing the InitializeResult. The session ID SHOULD be globally unique and cryptographically secure (UUID, JWT, or cryptographic hash) and MUST contain only visible ASCII characters 0x21-0x7E.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "If a session ID is returned, clients MUST include it in the Mcp-Session-Id header on all subsequent HTTP requests. Servers that require a session ID SHOULD respond to requests without the header (other than initialization) with HTTP 400 Bad Request.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "The server MAY terminate a session at any time, after which it MUST respond to requests carrying that session ID with HTTP 404 Not Found. A client receiving 404 for a request with a session ID MUST start a new session by sending a new InitializeRequest without a session ID.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "Clients that no longer need a session SHOULD send HTTP DELETE to the MCP endpoint with the Mcp-Session-Id header to terminate it; the server MAY respond 405 Method Not Allowed (does not allow client termination).",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "requirement": "Session hijacking mitigations (security best practices, 2025-11-25): avoid predictable or sequential session identifiers; rotating or expiring session IDs reduces risk; MCP servers SHOULD bind session IDs to user-specific information; when storing/transmitting session data combine session ID with a user-unique value using a key format like <user_id>:<session_id>. Attack described: attacker obtains an existing session ID and calls the server with it; server that does not check additional authorization treats attacker as the legitimate user.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices"
+    },
+    {
+      "requirement": "2026-07-28 removes protocol-level sessions and the Mcp-Session-Id header from Streamable HTTP. Servers that support only this revision SHOULD respond 405 to GET/DELETE, ignore an Mcp-Session-Id header (do not mint or echo session IDs), and ignore Last-Event-ID.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    {
+      "requirement": "2026-07-28 statelessness: servers MUST NOT rely on prior requests over the same connection to establish context (capabilities, protocol version, client identity); state spanning requests (long-running tasks, application-level handles) MUST be referenced by an explicit identifier the client passes on each request. Servers that need cross-call state use explicit, server-minted handles passed as ordinary tool arguments.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/index"
+    },
+    {
+      "requirement": "2026-07-28 handle guidance: for authenticated servers a handle is a name, not a capability - the server should validate the caller's authorization against the handle on every call; for unauthenticated servers the handle is necessarily a bearer token and should be generated with sufficient entropy (e.g. UUIDv4) and a bounded lifetime; handles should be opaque and the retention policy should be stated in the creating tool's description; expired/unknown handles should return a tool execution error saying so.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    },
+    {
+      "requirement": "2026-07-28 security best practices: \"handle hijacking\" is treated as a residual risk for server-minted handles; state should be keyed as <user_id>:<handle> where the user ID is derived from the verified token, and a handle presented by any other principal should be rejected. Guidance for the server-assigned session IDs of 2025-11-25 and earlier is explicitly retired to the older page.",
+      "source_url": "https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices"
+    }
+  ],
+  "tool_safety": {
+    "annotations": {
+      "type": "ToolAnnotations (optional `annotations` on a Tool definition)",
+      "fields": [
+        {"name": "title", "meaning": "Human-readable title for the tool."},
+        {"name": "readOnlyHint", "meaning": "If true, the tool does not modify its environment. Default: false."},
+        {"name": "destructiveHint", "meaning": "If true, the tool may perform destructive updates. If false, only additive updates. Meaningful only when readOnlyHint == false. Default: true."},
+        {"name": "idempotentHint", "meaning": "If true, repeated calls with the same arguments have no additional effect. Meaningful only when readOnlyHint == false. Default: false."},
+        {"name": "openWorldHint", "meaning": "If true, the tool may interact with an open world of external entities; if false, its domain is closed."}
+      ],
+      "security_rule": "All ToolAnnotations properties are hints and are not guaranteed to faithfully describe tool behavior. The spec says clients MUST consider tool annotations untrusted unless they come from trusted servers, and should never make tool use decisions based on ToolAnnotations received from untrusted servers.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+      "schema_url": "https://modelcontextprotocol.io/specification/2026-07-28/schema"
+    },
+    "resource_links": {
+      "description": "A tool MAY return Resource Links to provide additional context or data: a URI that the client can fetch or subscribe to. Resource links support the same resource annotations (audience, priority, lastModified) as regular resources. All tool result content types (text, image, audio, resource links, embedded resources) may carry annotations.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/server/tools"
+    },
+    "tool_descriptions": {
+      "description": "In the Tool definition, `description` is an optional human-readable description of functionality; `title` is an optional human-readable display name; display-name precedence is title, annotations.title, then name. Tool names SHOULD be 1-128 chars, case-sensitive, and limited to [A-Za-z0-9_.-]; names SHOULD be unique within a server.",
+      "description_guidance_limit": "No normative guidance on description length or wording was found in the fetched spec pages beyond the field definition and the untrusted-metadata rules. Docs examples use one-line descriptions.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    },
+    "server_and_client_obligations": {
+      "servers_must": ["Validate all tool inputs", "Implement proper access controls", "Rate limit tool invocations", "Sanitize tool outputs"],
+      "clients_should": ["Prompt for user confirmation on sensitive operations", "Show tool inputs to the user before calling the server", "Validate tool results before passing to LLM", "Follow $ref resolution requirements when validating inputs/outputs", "Implement timeouts for tool calls", "Log tool usage for audit purposes"],
+      "human_in_the_loop": "For trust & safety, there SHOULD always be a human in the loop with the ability to deny tool invocations; applications SHOULD make exposed tools visible, indicate when tools are invoked, and present confirmation prompts.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    },
+    "x_mcp_header": {
+      "description": "2026-07-28: servers MAY mark primitive tool parameters with x-mcp-header in inputSchema; clients MUST mirror those values into Mcp-Param-{Name} headers on Streamable HTTP. Values MUST be non-empty, valid HTTP field-name tokens, free of CR/LF, case-insensitively unique, only on statically reachable primitive properties (not number). Clients MUST reject invalid tool definitions (exclude tool from tools/list) and SHOULD log a warning.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    },
+    "caching_and_listing": {
+      "description": "2026-07-28 requires ttlMs and cacheScope on results of server/discover, tools/list, prompts/list, resources/list, resources/read, resources/templates/list. tools/list MUST NOT vary per-connection, but MAY vary by authorization presented on the request; servers SHOULD return tools in deterministic order.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    }
+  },
+  "headers": [
+    {"name": "Content-Type", "direction": "request", "notes": "POST body is application/json (JSON-RPC). Response Content-Type is application/json or text/event-stream.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Accept", "direction": "request", "notes": "Client MUST list both application/json and text/event-stream.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Authorization", "direction": "request", "notes": "Bearer token per OAuth 2.1 Section 5.1.1; required on every HTTP request when authorization is used.", "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization"},
+    {"name": "MCP-Protocol-Version", "direction": "request", "notes": "Required on every POST in 2026-07-28 and MUST match _meta io.modelcontextprotocol/protocolVersion; mismatch -> 400 + HeaderMismatch (-32020). Introduced in 2025-06-18; in 2025-11-25 optional with fallback assumption 2025-03-26 when absent, invalid/unsupported -> 400.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Mcp-Method", "direction": "request", "notes": "New in 2026-07-28. REQUIRED for compliance on all requests; value = method.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Mcp-Name", "direction": "request", "notes": "New in 2026-07-28. REQUIRED on tools/call, resources/read, prompts/get; value = params.name or params.uri; non-ASCII/unsafe values use =?base64?{...}?= sentinel.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Mcp-Param-{Name}", "direction": "request", "notes": "New in 2026-07-28, derived from x-mcp-header annotations; servers that process the body MUST validate it matches the body or reject 400 with -32020.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Mcp-Session-Id", "direction": "request", "notes": "Legacy 2025-03-26 through 2025-11-25: client MUST send on subsequent requests if issued. Removed in 2026-07-28; servers SHOULD ignore it. Header names are case-insensitive; 2025-11-25 page spells it MCP-Session-Id, 2025-06-18 spells Mcp-Session-Id.", "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"},
+    {"name": "Last-Event-ID", "direction": "request", "notes": "Legacy 2025-03-26 through 2025-11-25: client sends on HTTP GET to resume an SSE stream from the last received event ID. Removed in 2026-07-28 (streams not resumable); servers SHOULD ignore it.", "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"},
+    {"name": "Origin", "direction": "request", "notes": "Browser-set. Servers MUST validate it on all incoming connections; invalid when present -> 403 Forbidden (2025-11-25 and 2026-07-28 wording).", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Mcp-Session-Id", "direction": "response", "notes": "Legacy: server MAY return on the InitializeResult HTTP response to establish a session. Not part of 2026-07-28.", "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"},
+    {"name": "WWW-Authenticate", "direction": "response", "notes": "On 401 Unauthorized MUST indicate the Protected Resource Metadata URL via resource_metadata per RFC 9728 5.1 (one of the allowed discovery mechanisms); SHOULD carry scope. On 403 insufficient_scope SHOULD carry Bearer error=\"insufficient_scope\", scope, resource_metadata, optional error_description.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"},
+    {"name": "Content-Type", "direction": "response", "notes": "application/json for a single JSON object, or text/event-stream for an SSE response stream; clients MUST support both.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "X-Accel-Buffering", "direction": "response", "notes": "2026-07-28: servers SHOULD include X-Accel-Buffering: no when initiating an SSE stream so reverse proxies do not buffer events.", "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"},
+    {"name": "Retry (SSE field, not an HTTP header)", "direction": "response", "notes": "Legacy 2025-11-25 SSE streams: server SHOULD send an SSE event with retry before closing; client MUST respect it. Recorded here only because it is often treated as a header-like reconnect control.", "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"}
+  ],
+  "spec_revisions": [
+    {
+      "date": "2024-11-05",
+      "status": "HTTP+SSE transport; deprecated since 2025-03-26 and classified Deprecated under the feature lifecycle policy (2026-07-28 changelog).",
+      "changes_re_sessions_streams": "Original HTTP+SSE transport: separate GET SSE stream and POST endpoint with an endpoint event. No protocol session header.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    },
+    {
+      "date": "2025-03-26",
+      "status": "Handshake-based revision (legacy era).",
+      "changes_re_sessions_streams": "Introduced Streamable HTTP replacing HTTP+SSE; introduced session management via Mcp-Session-Id (assigned at initialize, DELETE to terminate), HTTP GET SSE stream, server-initiated requests on SSE, resumability via Last-Event-ID, SSE event IDs. Origin validation requirement present; 403 wording not present. Authorization: OAuth 2.1, RFC 8414 metadata, RFC 7591 DCR; no Protected Resource Metadata, no RFC 8707, no WWW-Authenticate requirement.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-03-26/basic/transports"
+    },
+    {
+      "date": "2025-06-18",
+      "status": "Handshake-based revision (legacy era).",
+      "changes_re_sessions_streams": "Sessions/streams unchanged (Mcp-Session-Id at initialize, DELETE, GET stream, Last-Event-ID). Removed JSON-RPC batching. Classified MCP servers as OAuth resource servers with RFC 9728 Protected Resource Metadata (authorization_servers required) and required WWW-Authenticate on 401. Required RFC 8707 resource indicators in clients. Added MCP-Protocol-Version header on subsequent HTTP requests. Added structured tool output, resource links in tool results, elicitation.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-06-18/changelog"
+    },
+    {
+      "date": "2025-11-25",
+      "status": "Last handshake-based revision (legacy era).",
+      "changes_re_sessions_streams": "Sessions/streams retained; clarified HTTP 403 Forbidden for invalid Origin; SSE polling allowed (servers may disconnect at will, SEP-1699), resumption always via GET, event IDs encode stream identity. PRM discovery aligned with RFC 9728: WWW-Authenticate optional with .well-known fallback (SEP-985). Incremental scope consent via WWW-Authenticate (SEP-835); OIDC Discovery supported; CIMD registration recommended; icons; tasks (experimental); JSON Schema 2020-12 default.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/changelog"
+    },
+    {
+      "date": "2026-07-28",
+      "status": "LATEST. Modern, stateless revision (no initialize handshake).",
+      "changes_re_sessions_streams": "Removed protocol-level sessions and Mcp-Session-Id; removed HTTP GET stream endpoint, resources/subscribe/unsubscribe, and standalone SSE stream; added subscriptions/listen long-lived POST-response stream for opted-in notifications; removed SSE resumability and Last-Event-ID; removed server-initiated JSON-RPC requests (MRTR/InputRequiredResult); removed initialize/notifications/initialized (per-request _meta); added server/discover; required Mcp-Method and Mcp-Name headers plus Mcp-Param-* from x-mcp-header; removed ping, logging/setLevel, notifications/roots/list_changed; DCR deprecated in favor of CIMD; roots/sampling/logging deprecated.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    }
+  ],
+  "testable_assertions": [
+    {
+      "id": "TA-01",
+      "assertion": "An unauthenticated POST to the MCP endpoint of a protected server returns HTTP 401 with a WWW-Authenticate header that carries resource_metadata=<URL> (or the server exposes Protected Resource Metadata at a well-known URI instead).",
+      "how_to_test_externally": "curl -sS -D - -o /dev/null -X POST \"$MCP_URL\" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2026-07-28' -H 'Mcp-Method: tools/list' --data '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}'. Inspect status and WWW-Authenticate; then GET the resource_metadata URL.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+    },
+    {
+      "id": "TA-02",
+      "assertion": "GET {origin}/.well-known/oauth-protected-resource and, if the endpoint has a path, {origin}/.well-known/oauth-protected-resource{path} return a JSON Protected Resource Metadata document containing resource, authorization_servers (at least one), and optionally scopes_supported and bearer_methods_supported.",
+      "how_to_test_externally": "curl -sS -i \"$ORIGIN/.well-known/oauth-protected-resource\"; curl -sS -i \"$ORIGIN/.well-known/oauth-protected-resource$PATH\"; validate fields authorization_servers (non-empty array) and resource equals the canonical MCP server URI.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery"
+    },
+    {
+      "id": "TA-03",
+      "assertion": "A POST carrying an invalid/unexpected Origin header is rejected with HTTP 403 Forbidden (2025-11-25 and 2026-07-28 wording: servers MUST respond 403 when Origin is present and invalid).",
+      "how_to_test_externally": "Repeat the tools/list POST with -H 'Origin: https://evil.example' and also with -H 'Origin: null'; expect 403. Compare with a same-origin/absent Origin request. Do not treat absence of CORS headers as a finding: the spec defines no CORS policy, only Origin validation. Also check that a local install binds 127.0.0.1 not 0.0.0.0.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-04",
+      "assertion": "A 2026-07-28 server rejects a request whose MCP-Protocol-Version header disagrees with _meta.io.modelcontextprotocol/protocolVersion with HTTP 400 and JSON-RPC error code -32020 (HeaderMismatch).",
+      "how_to_test_externally": "Send header 'MCP-Protocol-Version: 2026-07-28' with body _meta value '2025-11-25' (or another supported version); expect 400 and error.code -32020. Missing header: a server supporting clients earlier than 2025-06-18 MAY treat it as 2025-03-26; otherwise MUST reject 400.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-05",
+      "assertion": "A 2026-07-28 server rejects requests missing required standard headers (MCP-Protocol-Version, Mcp-Method, Mcp-Name where applicable) with HTTP 400 and -32020; and rejects a tools/call where Mcp-Name or Mcp-Param-* does not match the body.",
+      "how_to_test_externally": "Send a well-formed tools/list POST omitting Mcp-Method; send a tools/call with Mcp-Name: get_weather while body params.name is get_time; expect 400/-32020. Verify a header/body mismatch is not accepted by any intermediary-only check.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-06",
+      "assertion": "GET on the MCP endpoint: a 2026-07-28-only server SHOULD return 405 Method Not Allowed; a legacy (2025-11-25) server either returns text/event-stream or 405. Response tells the auditor which era the server implements.",
+      "how_to_test_externally": "curl -sS -i -N --max-time 5 \"$MCP_URL\" -H 'Accept: text/event-stream'. Record status and Content-Type. 200 with text/event-stream indicates the legacy GET SSE stream is live (and, in 2025-11-25, a stream the server may push requests/notifications on).",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-07",
+      "assertion": "A 2026-07-28 server MUST NOT mint or echo Mcp-Session-Id and SHOULD answer DELETE on the endpoint with 405. A legacy server issues Mcp-Session-Id on the initialize response and answers unknown/expired session IDs on subsequent requests with 404.",
+      "how_to_test_externally": "POST initialize (legacy) and inspect response headers for Mcp-Session-Id; then send a tools/list with an invented Mcp-Session-Id and expect 404 if sessions are enforced; DELETE with that header and note 200/204 vs 405. For 2026 servers, confirm no Mcp-Session-Id is returned on any response and DELETE returns 405.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/transports"
+    },
+    {
+      "id": "TA-08",
+      "assertion": "Unknown JSON-RPC method returns 404 with error code -32601 (2026-07-28), and unsupported protocol version returns 400 with code -32022 listing supported versions.",
+      "how_to_test_externally": "POST a well-formed request with method 'no/such_method' and required headers; expect HTTP 404 and error.code -32601. POST MCP-Protocol-Version: 1900-01-01 with matching _meta; expect 400 and -32022 with a supported[] array.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-09",
+      "assertion": "tools/list returns a JSON-RPC result whose tools carry name, inputSchema, optional description/title/annotations; no tool may violate x-mcp-header constraints, and tools/list results are not connection-scoped.",
+      "how_to_test_externally": "With a valid token, POST tools/list; inspect each tool's annotations (readOnlyHint/destructiveHint/idempotentHint/openWorldHint and defaults) and description; flag a tool annotated readOnlyHint:true that is clearly mutating, but record annotations as client-untrusted hints rather than proofs. Call tools/list twice and compare ordering for determinism (SHOULD).",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools"
+    },
+    {
+      "id": "TA-10",
+      "assertion": "A request with an access token lacking a required scope is answered with HTTP 403 and WWW-Authenticate: Bearer error=\"insufficient_scope\", scope=\"...\", resource_metadata=\"...\" (server SHOULD).",
+      "how_to_test_externally": "Obtain or mint a token with a minimal/absent scope for a privileged tool call; inspect 403 status and the WWW-Authenticate parameters error, scope, resource_metadata, optional error_description. A 401 with invalid_token-style challenge indicates token rejection instead.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "id": "TA-11",
+      "assertion": "A token issued for a different resource (wrong audience) or obtained from a different authorization server is rejected; the server does not forward the client's token to an upstream API.",
+      "how_to_test_externally": "Send a token from a different AS or with a different aud/issuer and expect 401/403; if you can observe upstream traffic, confirm a separate token is used. Without a second token this is a code/config review item, not an external black-box test.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization"
+    },
+    {
+      "id": "TA-12",
+      "assertion": "A 2025-11-25-or-earlier session ID is high-entropy (not sequential/predictable) and session-bound access is not transferable across users; a 2026 server has no session ID to steal and requires explicit handles that are validated per call.",
+      "how_to_test_externally": "Collect several Mcp-Session-Id values from initialize responses and inspect for sequence/UUID format (SHOULD only, so absence of UUID is not a MUST violation); try a session ID with no Authorization or with another user's token and confirm rejection. For 2026 servers, test a tool handle from user A under user B's token.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices"
+    },
+    {
+      "id": "TA-13",
+      "assertion": "Authorization server metadata is discoverable at /.well-known/oauth-authorization-server (RFC 8414) and/or OIDC discovery, advertising an authorization endpoint, token endpoint and (if DCR is supported) a registration_endpoint; issuer must match.",
+      "how_to_test_externally": "From the PRM's authorization_servers[0], GET {issuer}/.well-known/oauth-authorization-server and {issuer}/.well-known/openid-configuration; check issuer equals the AS identifier, authorization_endpoint/token_endpoint present, and registration_endpoint if the server expects DCR.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization"
+    },
+    {
+      "id": "TA-14",
+      "assertion": "Accepts both content types: a POST with Accept: application/json, text/event-stream yields either Content-Type: application/json or text/event-stream; a notification POST yields 202 with empty body.",
+      "how_to_test_externally": "POST a tools/list request and inspect Content-Type; POST a notifications/initialized-style notification (legacy) or other accepted notification and check 202 + no body; POST with Accept: application/json only and record whether the server still honors it (not a spec violation on the server side).",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http"
+    },
+    {
+      "id": "TA-15",
+      "assertion": "The MCP endpoint refuses to answer JSON-RPC over anything other than JSON-RPC 2.0 with UTF-8: an invalid JSON body or a JSON-RPC response sent by a client should be rejected (400 / JSON-RPC error).",
+      "how_to_test_externally": "POST malformed JSON and POST a JSON-RPC response object to the endpoint; record status and error code. Do not expect a specific code beyond an HTTP error/JSON-RPC error.",
+      "source_url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/transports"
+    }
+  ],
+  "notes": {
+    "also_checked": [
+      "https://modelcontextprotocol.io/specification/versioning (states latest = 2026-07-28 and describes backward compatibility with 2025-11-25 and earlier)",
+      "https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning",
+      "https://modelcontextprotocol.io/specification/2026-07-28/schema",
+      "https://modelcontextprotocol.io/specification/2025-06-18/schema"
+    ],
+    "latest_revision_is_2026_07_28": "The modelcontextprotocol.io specification/versioning page (Version 2026-07-28 latest) and the 2025-06-18 page banner ('View the latest version (2026-07-28)') confirm 2026-07-28 is current at compile time 2026-12-17. A 2025-06-18 URL is NOT the current spec and misses the stateless rewrite.",
+    "could_not_verify": [
+      "CORS policy: no CORS rule was found in any fetched MCP specification page (zero occurrences of CORS/cross-origin in the transports, authorization, tools and security best-practices pages). Any CORS assertion for an auditor must be treated as non-normative.",
+      "Host header validation: not required in any fetched spec page; only Origin validation is required.",
+      "2026-07-28 authorization 'Security Considerations' subpage was not fetched; the token-validation MUST text quoted here comes from the 2025-06-18 authorization page and the 2026-07-28/2025-11-25 security best practices pages.",
+      "A dedicated 'tool descriptions' style/length requirement was not found; only the optional description field and tool-name constraints are specified.",
+      "The exact 2025-06-18 Origin sentence does not contain the '403 Forbidden' wording (verified by text search: 0 occurrences); that sentence appears in 2025-11-25 and 2026-07-28. The 2025-11-25 changelog lists the 403 clarification (PR #1439).",
+      "There is no MCP-defined '401 invalid_token' challenge text in the fetched authorization pages; RFC 6750 error codes are referenced but not enumerated for 401 by MCP.",
+      "The 2025-11-25 transport page spells the session header MCP-Session-Id while the 2025-06-18 page spells it Mcp-Session-Id; HTTP header names are case-insensitive (RFC 9110), and this report treats them as equivalent."
+    ]
+  }
+}

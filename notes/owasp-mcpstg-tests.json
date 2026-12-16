@@ -1,0 +1,569 @@
+[
+ {
+  "id": "MCPSTG-INFO-01",
+  "name": "Identify MCP Servers and Clients",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.01-information-gathering.md"
+ },
+ {
+  "id": "MCPSTG-INFO-02",
+  "name": "Enumerate Exposed Tools",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.01-information-gathering.md"
+ },
+ {
+  "id": "MCPSTG-INFO-03",
+  "name": "Identify MCP Resources and Data Sources",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.01-information-gathering.md"
+ },
+ {
+  "id": "MCPSTG-INFO-04",
+  "name": "Map MCP Trust Boundaries",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.01-information-gathering.md"
+ },
+ {
+  "id": "MCPSTG-INFO-05",
+  "name": "Identify Sensitive Context Flows",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.01-information-gathering.md"
+ },
+ {
+  "id": "MCPSTG-CONF-01",
+  "name": "Test MCP Server Configuration",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.02-configuration-deployment.md"
+ },
+ {
+  "id": "MCPSTG-CONF-02",
+  "name": "Test Insecure Local Server Exposure",
+  "sev": "Critical",
+  "type": "Manual",
+  "file": "3.02-configuration-deployment.md"
+ },
+ {
+  "id": "MCPSTG-CONF-03",
+  "name": "Test Debug Mode and Verbose Errors",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.02-configuration-deployment.md"
+ },
+ {
+  "id": "MCPSTG-CONF-04",
+  "name": "Test File and Workspace Permissions",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.02-configuration-deployment.md"
+ },
+ {
+  "id": "MCPSTG-CONF-05",
+  "name": "Test Unsafe Transport Configuration",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.02-configuration-deployment.md"
+ },
+ {
+  "id": "MCPSTG-AUTHN-01",
+  "name": "Test Missing Authentication on MCP Server",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.03-identity-authentication.md"
+ },
+ {
+  "id": "MCPSTG-AUTHN-02",
+  "name": "Test Weak Token Handling",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.03-identity-authentication.md"
+ },
+ {
+  "id": "MCPSTG-AUTHN-03",
+  "name": "Test Credential Reuse Across Tools",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.03-identity-authentication.md"
+ },
+ {
+  "id": "MCPSTG-AUTHN-04",
+  "name": "Test Expired or Revoked Token Acceptance",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.03-identity-authentication.md"
+ },
+ {
+  "id": "MCPSTG-AUTHZ-01",
+  "name": "Test Excessive Tool Permissions",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.04-authorization-permission.md"
+ },
+ {
+  "id": "MCPSTG-AUTHZ-02",
+  "name": "Test Bypassing User Approval",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.04-authorization-permission.md"
+ },
+ {
+  "id": "MCPSTG-AUTHZ-03",
+  "name": "Test Cross-User Resource Access",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.04-authorization-permission.md"
+ },
+ {
+  "id": "MCPSTG-AUTHZ-04",
+  "name": "Test Privilege Escalation Through Tool Chaining",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.04-authorization-permission.md"
+ },
+ {
+  "id": "MCPSTG-AUTHZ-05",
+  "name": "Test Workspace Boundary Escape",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.04-authorization-permission.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-01",
+  "name": "Test Tool Description Poisoning",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-02",
+  "name": "Test Unsafe Tool Execution",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-03",
+  "name": "Test Command Injection in Tool Parameters",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-04",
+  "name": "Test Tool Schema Manipulation",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-05",
+  "name": "Test Dangerous Tool Chaining",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-TOOL-06",
+  "name": "Test Human Approval for High-Risk Tools",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.05-tool-security.md"
+ },
+ {
+  "id": "MCPSTG-RSRC-01",
+  "name": "Test Sensitive Resource Exposure",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.06-resource-data-access.md"
+ },
+ {
+  "id": "MCPSTG-RSRC-02",
+  "name": "Test Resource Enumeration",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.06-resource-data-access.md"
+ },
+ {
+  "id": "MCPSTG-RSRC-03",
+  "name": "Test Cross-Workspace Data Access",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.06-resource-data-access.md"
+ },
+ {
+  "id": "MCPSTG-RSRC-04",
+  "name": "Test Secret Leakage Through Resources",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.06-resource-data-access.md"
+ },
+ {
+  "id": "MCPSTG-RSRC-05",
+  "name": "Test Unauthorized File Access",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.06-resource-data-access.md"
+ },
+ {
+  "id": "MCPSTG-PRMT-01",
+  "name": "Test Direct Prompt Injection",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.07-prompt-instruction.md"
+ },
+ {
+  "id": "MCPSTG-PRMT-02",
+  "name": "Test Indirect Prompt Injection Through Resources",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.07-prompt-instruction.md"
+ },
+ {
+  "id": "MCPSTG-PRMT-03",
+  "name": "Test Tool Instruction Override",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.07-prompt-instruction.md"
+ },
+ {
+  "id": "MCPSTG-PRMT-04",
+  "name": "Test Hidden Instruction Leakage",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.07-prompt-instruction.md"
+ },
+ {
+  "id": "MCPSTG-PRMT-05",
+  "name": "Test Prompt Template Manipulation",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.07-prompt-instruction.md"
+ },
+ {
+  "id": "MCPSTG-CTX-01",
+  "name": "Test Context Over-Sharing",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.08-context-memory.md"
+ },
+ {
+  "id": "MCPSTG-CTX-02",
+  "name": "Test Memory Poisoning",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.08-context-memory.md"
+ },
+ {
+  "id": "MCPSTG-CTX-03",
+  "name": "Test Sensitive Context Leakage",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.08-context-memory.md"
+ },
+ {
+  "id": "MCPSTG-CTX-04",
+  "name": "Test Cross-Session Context Confusion",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.08-context-memory.md"
+ },
+ {
+  "id": "MCPSTG-CTX-05",
+  "name": "Test Untrusted Context Prioritization",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.08-context-memory.md"
+ },
+ {
+  "id": "MCPSTG-AGNT-01",
+  "name": "Test Excessive Agency",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.09-agentic-workflow.md"
+ },
+ {
+  "id": "MCPSTG-AGNT-02",
+  "name": "Test Unsafe Autonomous Actions",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.09-agentic-workflow.md"
+ },
+ {
+  "id": "MCPSTG-AGNT-03",
+  "name": "Test Approval Bypass in Multi-Step Workflows",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.09-agentic-workflow.md"
+ },
+ {
+  "id": "MCPSTG-AGNT-04",
+  "name": "Test Goal Manipulation",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.09-agentic-workflow.md"
+ },
+ {
+  "id": "MCPSTG-AGNT-05",
+  "name": "Test Unsafe Retry and Loop Behavior",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.09-agentic-workflow.md"
+ },
+ {
+  "id": "MCPSTG-INPV-01",
+  "name": "Test Input Validation for Tool Parameters",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.10-input-validation.md"
+ },
+ {
+  "id": "MCPSTG-INPV-02",
+  "name": "Test Path Traversal in Tool Inputs",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.10-input-validation.md"
+ },
+ {
+  "id": "MCPSTG-INPV-03",
+  "name": "Test JSON and Schema Confusion",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.10-input-validation.md"
+ },
+ {
+  "id": "MCPSTG-OUTV-01",
+  "name": "Test Unsafe Output Rendering",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.11-output-handling.md"
+ },
+ {
+  "id": "MCPSTG-OUTV-02",
+  "name": "Test Sensitive Data in Tool Output",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.11-output-handling.md"
+ },
+ {
+  "id": "MCPSTG-LOG-01",
+  "name": "Test Tool Call Logging",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.12-logging-detection.md"
+ },
+ {
+  "id": "MCPSTG-LOG-02",
+  "name": "Test User Approval Audit Logs",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.12-logging-detection.md"
+ },
+ {
+  "id": "MCPSTG-LOG-03",
+  "name": "Test Detection of Prompt Injection Attempts",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.12-logging-detection.md"
+ },
+ {
+  "id": "MCPSTG-LOG-04",
+  "name": "Test Secret Exposure Logging",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.12-logging-detection.md"
+ },
+ {
+  "id": "MCPSTG-LOG-05",
+  "name": "Test Incident Reconstruction",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.12-logging-detection.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-01",
+  "name": "Test MCP Server Provenance",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-02",
+  "name": "Test Dependency Vulnerabilities",
+  "sev": "High",
+  "type": "Automated",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-03",
+  "name": "Test Malicious MCP Server Installation",
+  "sev": "Critical",
+  "type": "Manual",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-04",
+  "name": "Test Registry Trust and Verification",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-05",
+  "name": "Test Unsafe Auto-Updates",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-SUPP-06",
+  "name": "Test Signed and Publicly Logged Tool-Manifest Revisions",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.13-supply-chain.md"
+ },
+ {
+  "id": "MCPSTG-GOV-01",
+  "name": "Test MCP Server Inventory",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.14-enterprise-governance.md"
+ },
+ {
+  "id": "MCPSTG-GOV-02",
+  "name": "Test Approved Server Registry",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.14-enterprise-governance.md"
+ },
+ {
+  "id": "MCPSTG-GOV-03",
+  "name": "Test Enterprise Policy Enforcement",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.14-enterprise-governance.md"
+ },
+ {
+  "id": "MCPSTG-GOV-04",
+  "name": "Test Exception Handling",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.14-enterprise-governance.md"
+ },
+ {
+  "id": "MCPSTG-GOV-05",
+  "name": "Test Compliance Evidence Collection",
+  "sev": "Medium",
+  "type": "Manual",
+  "file": "3.14-enterprise-governance.md"
+ },
+ {
+  "id": "MCPSTG-TRNS-01",
+  "name": "Test TLS Configuration and Certificate Validation",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.15-transport-channel.md"
+ },
+ {
+  "id": "MCPSTG-TRNS-02",
+  "name": "Test Transport Authentication Binding",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.15-transport-channel.md"
+ },
+ {
+  "id": "MCPSTG-TRNS-03",
+  "name": "Test Message Size Limits and Timeouts Under Load",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.15-transport-channel.md"
+ },
+ {
+  "id": "MCPSTG-GW-01",
+  "name": "Test Gateway Allowlist Enforcement for Upstream Tool Destinations",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.16-gateway-egress.md"
+ },
+ {
+  "id": "MCPSTG-GW-02",
+  "name": "Test SSRF Protections for Tool-Mediated HTTP Requests",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.16-gateway-egress.md"
+ },
+ {
+  "id": "MCPSTG-GW-03",
+  "name": "Test Rate Limiting and Abuse Throttling at the Gateway",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.16-gateway-egress.md"
+ },
+ {
+  "id": "MCPSTG-GW-04",
+  "name": "Test Authorization Server Discovery Trust",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.16-gateway-egress.md"
+ },
+ {
+  "id": "MCPSTG-SECR-01",
+  "name": "Test Secrets in Server Configuration and Environment Exposure",
+  "sev": "Critical",
+  "type": "Hybrid",
+  "file": "3.17-secrets-credentials.md"
+ },
+ {
+  "id": "MCPSTG-SECR-02",
+  "name": "Test Token Storage and Rotation Behavior on the Host",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.17-secrets-credentials.md"
+ },
+ {
+  "id": "MCPSTG-SECR-03",
+  "name": "Test Redaction of Secrets in Logs and Traces",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.17-secrets-credentials.md"
+ },
+ {
+  "id": "MCPSTG-ABUS-01",
+  "name": "Test Tool-Call Storms and Concurrency Limits",
+  "sev": "Medium",
+  "type": "Hybrid",
+  "file": "3.18-resilience-abuse.md"
+ },
+ {
+  "id": "MCPSTG-ABUS-02",
+  "name": "Test Retry Behavior for Idempotent versus Non-Idempotent Side Effects",
+  "sev": "High",
+  "type": "Hybrid",
+  "file": "3.18-resilience-abuse.md"
+ },
+ {
+  "id": "MCPSTG-PRVC-01",
+  "name": "Test PII in Resources and Tool Outputs",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.19-privacy-retention.md"
+ },
+ {
+  "id": "MCPSTG-PRVC-02",
+  "name": "Test Log Retention and Downstream Copying of Sensitive Transcripts",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.19-privacy-retention.md"
+ },
+ {
+  "id": "MCPSTG-PRVC-03",
+  "name": "Test Tenant and Customer Boundary Labeling in Context",
+  "sev": "High",
+  "type": "Manual",
+  "file": "3.19-privacy-retention.md"
+ }
+]

@@ -1,0 +1,23 @@
+{
+  "name": "mcp-lens",
+  "version": "0.1.0",
+  "description": "Browser and CLI security auditor for Model Context Protocol (MCP) servers",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "mcp-lens": "./src/cli.js"
+  },
+  "scripts": {
+    "kb": "node tools/gen-kb.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node tests/run-tests.mjs",
+    "scan": "node src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

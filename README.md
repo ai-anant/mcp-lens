@@ -1,0 +1,75 @@
+# MCP Lens
+
+Security audit for Model Context Protocol (MCP) servers. One static web page and one Node CLI, sharing the same scan engine.
+
+- Browser: https://ai-anant.github.io/mcp-lens/
+- Source: https://github.com/ai-anant/mcp-lens
+
+Paste an MCP Streamable HTTP endpoint URL and the scanner runs the handshake, enumerates tools, resources and prompts, and tests what comes back for the failure patterns MCP servers actually ship with. Each finding is tied to the attack class it belongs to, the defensive control that addresses it and the remediation steps.
+
+## What it checks
+
+| Check | Where it runs | Finding id |
+|---|---|---|
+| Plain HTTP transport, credentials in URL | browser, CLI | `tls-missing`, `credentials-in-url` |
+| Unauthenticated initialize and tool access | browser, CLI | `auth-none` |
+| OAuth 401 challenge and RFC 9728 protected resource metadata | browser, CLI | `auth-challenge-missing`, `prm-missing`, `prm-incomplete` |
+| Origin header validation (403 for invalid origin) | CLI | `origin-validation-missing` |
+| CORS: wildcard, origin reflection, credentials, exposed session header, preflight headers | CLI (browser sees the blocked outcome) | `cors-wildcard`, `cors-origin-reflection`, `cors-credentials`, `session-header-not-exposed-cli`, `preflight-headers-restrictive` |
+| Session id quality, unknown session id accepted, session not enforced | browser, CLI | `weak-session-id`, `session-not-validated`, `session-not-enforced` |
+| Tool description poisoning and hidden unicode | browser, CLI | `tool-description-injection` |
+| Tool shadowing (near-duplicate names, cross-tool directives) | browser, CLI | `tool-shadowing` |
+| Missing or contradictory tool annotations | browser, CLI | `annotation-missing`, `annotation-contradiction` |
+| Server instructions and prompt templates carrying injection text | browser, CLI | `instructions-injection`, `prompt-template-injection` |
+| Dangerous capability surface, untrusted content tools | browser, CLI | `dangerous-tool-surface`, `untrusted-content-tool` |
+| Malformed and unknown requests leaking stack traces or paths | CLI | `error-detail-leak` |
+| Security headers, server banners | CLI | `http-security-headers`, `server-banner` |
+| Protocol era: legacy handshake (<= 2025-11-25) vs stateless 2026-07-28 | browser, CLI | `protocol-version-old`, `modern-session-header-issued`, `legacy-get-stream-live` |
+
+The scanner speaks both eras: legacy `initialize` handshakes and the 2026-07-28 stateless protocol (`server/discover`, per-request `_meta`, `Mcp-Method` and `Mcp-Name` headers).
+
+## Run the browser page locally
+
+```sh
+npm install
+npm run kb      # compile knowledge.json into knowledge.js and run KB gates
+npm run build   # bundle into dist/ and run publish gates
+python3 -m http.server 8080 --directory dist
+```
+
+## Run the CLI
+
+No install needed beyond Node 20+.
+
+```sh
+node src/cli.js https://mcp.example.com/mcp
+node src/cli.js https://mcp.example.com/mcp --token "Bearer $TOKEN"
+node src/cli.js https://mcp.example.com/mcp --json > report.json
+node src/cli.js https://mcp.example.com/mcp --md report.md
+```
+
+## Tests
+
+```sh
+npm test
+```
+
+The suite starts local mock MCP servers: a deliberately insecure legacy server, a hardened legacy server, an SSE variant and a 2026-07-28 stateless server. It asserts that the expected findings fire on the insecure one, do not fire on the hardened ones, and that every finding carries remediation and knowledge references.
+
+## Knowledge base
+
+`src/engine/knowledge.json` is the source. It is compiled into `src/engine/knowledge.js` by `tools/gen-kb.mjs`, which also validates that every id the scanner references exists and every entry carries sources. The site renders the same catalogue under Attacks and Defences.
+
+The catalogue was compiled on 2026-12-17 against the MCP specification revisions up to 2026-07-28, the specification's security best practices pages and published security research. Every entry carries links to the documents it came from. Protocols move: re-verify normative quotes before citing them. `notes/research/` holds the raw research this was built from.
+
+## Scope and honesty
+
+- The scanner does not call `tools/call`. It reads what the server advertises (names, descriptions, schemas, annotations) and cannot prove a tool's runtime behaviour.
+- A browser cannot set `Origin`, read unexposed response headers, or send forged session ids and malformed bodies. Those checks run in the CLI only. A `cors-blocked` result from the page means the server was unreachable from the browser, not that it is clean.
+- The authorization server's token validation is not tested; only the resource server's discovery metadata is.
+- Findings are heuristics with evidence attached. Read the evidence before treating a finding as confirmed.
+- Run it only against servers you operate or have permission to test.
+
+## Licence
+
+MIT

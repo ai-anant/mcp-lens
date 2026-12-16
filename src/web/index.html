@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Lens · security audit for MCP servers</title>
+<meta name="description" content="Audit any Model Context Protocol server from the browser. Checks Origin validation, CORS, authentication, session handling, tool poisoning and error leakage, with remediation for each finding.">
+<meta name="color-scheme" content="dark">
+<!-- Privacy-friendly analytics by Plausible -->
+<script async src="https://plausible.io/js/pa-sjpKwHVg4d1VODUkOil7t.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
+<link rel="stylesheet" href="__CSS__">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-row">
+    <div class="brand">
+      <span class="brand-mark">MCP<span>LENS</span></span>
+      <span class="brand-tag">security audit for MCP servers</span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-tab="scan" aria-current="page">Scan</button>
+      <button type="button" data-tab="top10">Top 10</button>
+      <button type="button" data-tab="attacks">Attacks</button>
+      <button type="button" data-tab="defences">Defences</button>
+      <button type="button" data-tab="cli">CLI</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ============================================================ SCAN -->
+  <section id="view-scan">
+    <div class="lede">
+      <div>
+        <h1>Point it at an MCP endpoint. See what the server gives away.</h1>
+        <p>Paste the URL of a Streamable HTTP MCP endpoint. The page runs the JSON-RPC handshake from your browser, enumerates tools, resources and prompts, and tests what comes back against the failure patterns MCP servers actually ship with: <strong>missing Origin validation</strong>, <strong>open CORS</strong>, <strong>unauthenticated tool access</strong>, <strong>unvalidated or exposed sessions</strong>, <strong>tool poisoning in descriptions</strong>, and <strong>error bodies that leak internals</strong>.</p>
+        <p>Every finding says what the attack is, which control catches it, and the steps to fix it. The check set comes from the MCP specification revisions up to 2026-07-28 and the published security research catalogued under <a href="#attacks" data-goto="attacks">Attacks</a> and <a href="#defences" data-goto="defences">Defences</a>.</p>
+      </div>
+      <aside class="scope-box">
+        <h2>What the browser cannot test</h2>
+        <p>A browser cannot set an <code>Origin</code> header, read response headers the server has not exposed, or send a forged session id or malformed body. A server that refuses cross-origin browser requests shows up as <code>cors-blocked</code> and cannot be audited from this page. That is a property of browsers, not a clean bill of health.</p>
+        <p>For those checks run the <a href="#cli" data-goto="cli">CLI</a> on the same URL. It uses the same engine plus the probes a page cannot send.</p>
+      </aside>
+    </div>
+
+    <div class="scan-grid">
+      <form class="scan" id="scan-form" novalidate>
+        <label for="target-url">MCP server URL</label>
+        <input id="target-url" name="url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://mcp.example.com/mcp" required>
+        <details class="adv">
+          <summary>Optional bearer token</summary>
+          <label for="target-token" class="sr-only" style="margin-top:8px">Authorization header value</label>
+          <input id="target-token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Bearer eyJ...">
+          <p class="hint">Sent as the <code>Authorization</code> header. The token stays in this tab and is not stored. It lets the audit reach tools behind auth. Only use a token you are allowed to test with.</p>
+        </details>
+        <button class="primary" type="submit" id="run-btn">Run audit</button>
+        <progress id="progress" max="100" value="0" hidden></progress>
+        <ul class="steps" id="steps" aria-live="polite"></ul>
+        <p class="fine">Requests go straight from your browser to the target server. Nothing is sent to a backend, because there is no backend.</p>
+      </form>
+
+      <div id="report-region" aria-live="polite">
+        <div class="empty-state" id="empty-state">
+          <h3>No audit yet</h3>
+          <p>The report shows a grade, the findings ordered by severity, the tool inventory the server exposes, and the checks that could not be run from the browser. An empty finding list on a <code>cors-blocked</code> result means the server was unreachable from here, not that it is clean.</p>
+        </div>
+        <div id="report"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== TOP 10 -->
+  <section id="view-top10" hidden>
+    <h1 style="margin-bottom:8px">OWASP MCP Top 10 and the documents behind this catalogue</h1>
+    <p class="kb-intro" id="top10-intro"></p>
+    <ol class="top10-list" id="top10-list"></ol>
+    <h2 style="font-size:18px;margin:34px 0 10px;font-weight:620">Catalogued documents</h2>
+    <p class="kb-intro">The lists, guides and disclosures this catalogue was built from. Each card says what the document contributes; the specification links carry the revision they were checked against.</p>
+    <div class="findings" id="docs-list"></div>
+  </section>
+
+  <!-- ========================================================= ATTACKS -->
+  <section id="view-attacks" hidden>
+    <div class="kb-layout">
+      <nav class="kb-nav" id="attacks-nav" aria-label="Attack categories"></nav>
+      <div>
+        <h1 style="margin-bottom:8px">Attacks on MCP servers</h1>
+        <p class="kb-intro">The attack classes catalogued from the MCP specification security pages, published research and disclosed incidents. Each entry states what the attack is, how it is carried out, the defensive control that addresses it and the concrete remediation. Filter by category on the left. The scanner links each finding back to the entries it belongs to.</p>
+        <div id="attacks-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== DEFENCES -->
+  <section id="view-defences" hidden>
+    <h1 style="margin-bottom:8px">Defences and remediation</h1>
+    <p class="kb-intro">The same catalogue, read from the defensive side: one card per control area with the failure it prevents and the baseline an operator can check. Protocols change, so the specification references under each card carry the revision date they were verified against.</p>
+    <div id="defences-list"></div>
+  </section>
+
+  <!-- ============================================================= CLI -->
+  <section id="view-cli" hidden>
+    <h1 style="margin-bottom:8px">Run the deeper checks locally</h1>
+    <p class="kb-intro">The browser page is deliberately limited to what a page can observe. The CLI runs the same engine and adds the probes a browser cannot send: forged <code>Origin</code> headers, CORS header inspection, invalid session ids, malformed JSON bodies, HTTP security headers.</p>
+
+    <div class="doc-cols">
+      <div>
+        <h2>Install and run</h2>
+        <div class="cli-block"><pre>git clone https://github.com/ai-anant/mcp-lens.git
+cd mcp-lens
+node src/cli.js https://mcp.example.com/mcp</pre></div>
+        <p>No build step and no npm install for the CLI. Node 20 or newer, nothing else.</p>
+        <div class="cli-block"><pre># authenticated server
+node src/cli.js https://mcp.example.com/mcp --token "Bearer $TOKEN"
+
+# machine readable report
+node src/cli.js https://mcp.example.com/mcp --json &gt; report.json
+
+# markdown report for a write-up
+node src/cli.js https://mcp.example.com/mcp --md report.md</pre></div>
+        <h2>What it adds over the page</h2>
+        <ul>
+          <li><strong>Origin validation.</strong> Sends an <code>Origin</code> from an unrelated site and a <code>null</code> origin. The spec requires 403 for invalid origins since 2025-11-25.</li>
+          <li><strong>CORS headers.</strong> Reads <code>Access-Control-Allow-Origin</code>, credentials, exposed headers and the preflight response.</li>
+          <li><strong>Session probes.</strong> Unknown session ids must be rejected; a server that issues a session and accepts anything is a finding.</li>
+          <li><strong>Error handling.</strong> Truncated JSON and unknown methods expose stack traces and paths.</li>
+          <li><strong>Security headers.</strong> HSTS, content type options, server banners.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Try it against the mock servers</h2>
+        <p>The test suite starts two local mock servers, one deliberately insecure and one hardened, and asserts the expected findings fire and do not. Useful for seeing a finding shape without pointing the tool at someone's production server.</p>
+        <div class="cli-block"><pre>node tests/mock-server.mjs
+# prints the URLs to scan, then in another shell:
+node src/cli.js http://127.0.0.1:PORT/vuln/mcp
+node src/cli.js http://127.0.0.1:PORT/hardened/mcp --token "Bearer test-token"
+
+node tests/run-tests.mjs</pre></div>
+        <h2>Scope and ethics</h2>
+        <p>Run the scanner only against servers you operate or have permission to test. The checks are active: they send requests, forge headers and attempt malformed input. They do not call tools, so they do not trigger side effects, but every check is still a request against someone's service.</p>
+        <h2>What it does not do</h2>
+        <ul>
+          <li>It does not call <code>tools/call</code>, so it cannot prove a tool's behaviour, only read its advertised name, description, schema and annotations.</li>
+          <li>It does not test the authorization server's token validation, only the resource server's discovery metadata.</li>
+          <li>It does not attempt brute force, rate limit measurement or multi-tenant session isolation (that needs two accounts).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>MCP Lens is a static page and a Node CLI sharing one scan engine. Source on <a href="https://github.com/ai-anant/mcp-lens">github.com/ai-anant/mcp-lens</a>, MIT licensed.</p>
+    <p>Knowledge base compiled 2026-12-17 against MCP specification revisions up to 2026-07-28. Re-verify normative quotes against the specification before citing them.</p>
+  </div>
+</footer>
+
+<script type="module" src="__JS__"></script>
+</body>
+</html>
