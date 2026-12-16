@@ -84,7 +84,7 @@ async function registrySearch(query) {
   statusEl.textContent = `Searching the Official MCP Registry for "${query}"…`;
   resultsEl.innerHTML = '';
   try {
-    const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20`, { headers: { Accept: 'application/json' } });
+    const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20&version=latest`, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
     const data = await res.json();
     renderRegistryResults(data.servers || [], query, data.metadata || {});
@@ -180,6 +180,23 @@ function sevChip(sev) {
 function renderReport(report) {
   const counts = report.counts;
   const parts = [];
+  if (report.reachable === false || report.grade === null) {
+    parts.push(`<div class="summary">`);
+    parts.push(`<div class="summary-top">`);
+    parts.push(`<div class="grade"><span class="grade-letter" style="color:var(--info)">?</span><span class="grade-score">not scored</span></div>`);
+    parts.push(`<div class="sev-counts"><span class="chip">Scan did not complete</span></div>`);
+    parts.push(`</div>`);
+    parts.push(`<p style="margin:12px 0 0;color:var(--muted)">The endpoint could not be reached from this browser, so there is no security judgement to give. The most common causes are a wrong URL, a plain-HTTP target blocked as mixed content on this HTTPS page, DNS failure, or a certificate the browser rejects. No grade is shown because an unreachable server is not a clean server.</p>`);
+    parts.push(`<dl><dt>endpoint</dt><dd>${esc(report.url)}</dd><dt>attempted</dt><dd>${esc(report.finishedAt.replace('T', ' ').slice(0, 19))} UTC · ${esc(report.mode)} mode</dd></dl>`);
+    parts.push(`</div>`);
+    parts.push(`<div class="findings">`);
+    for (const f of report.findings) {
+      parts.push(`<div class="finding sev-${esc(f.severity)}"><div class="f-body" style="border-top:0;padding-top:12px"><p style="margin:0 0 4px"><strong>${esc(f.title)}</strong> <span class="f-id">${esc(f.id)}</span></p><p style="margin:0">${esc(f.summary)}</p>${f.evidence.length ? `<pre style="margin-top:8px">${esc(f.evidence.join('\n'))}</pre>` : ''}</div></div>`);
+    }
+    parts.push(`</div>`);
+    reportEl.innerHTML = parts.join('\n');
+    return;
+  }
   parts.push(`<div class="summary grade-${esc(report.grade)}">`);
   parts.push(`<div class="summary-top">`);
   parts.push(`<div class="grade"><span class="grade-letter">${esc(report.grade)}</span><span class="grade-score">${esc(report.score)}/100</span></div>`);

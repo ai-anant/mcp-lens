@@ -123,6 +123,7 @@ export async function scan(opts) {
     resources: [],
     prompts: [],
     authNone: false,
+    reachable: false,
     httpStatus: 0,
     headers: {},
   };
@@ -189,6 +190,7 @@ export async function scan(opts) {
   });
   state.httpStatus = init.status;
   state.headers = init.headers;
+  if (!init.networkError) state.reachable = true;
 
   if (init.networkError) {
     if (mode === 'browser') {
@@ -1169,8 +1171,9 @@ function finish({ url, mode, startedAt, findings, state, progress }) {
     counts[f.severity] = (counts[f.severity] || 0) + 1;
     deduction += SEVERITY_WEIGHT[f.severity] || 0;
   }
-  const score = Math.max(0, 100 - deduction);
-  const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
+  const reachable = Boolean(state.reachable);
+  const score = reachable ? Math.max(0, 100 - deduction) : null;
+  const grade = score === null ? null : score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
   findings.sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
 
   const checksRun = [];
@@ -1192,6 +1195,7 @@ function finish({ url, mode, startedAt, findings, state, progress }) {
     mode,
     startedAt,
     finishedAt: new Date().toISOString(),
+    reachable,
     score,
     grade,
     counts,
@@ -1218,7 +1222,7 @@ export function summarizeText(report) {
   const { grade, score, counts, findings } = report;
   const lines = [];
   lines.push(`MCP Lens report for ${report.url}`);
-  lines.push(`Grade ${grade} (${score}/100)  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}`);
+  lines.push(grade ? `Grade ${grade} (${score}/100)  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}` : `Not reachable  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}`);
   lines.push('');
   for (const f of findings) {
     lines.push(`[${f.severity.toUpperCase()}] ${f.id}: ${f.title}`);

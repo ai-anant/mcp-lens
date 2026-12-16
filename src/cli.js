@@ -79,7 +79,8 @@ if (opts.json) {
 } else {
   console.log('');
   console.log(`${col('bold', 'MCP Lens')} ${col('dim', 'v' + report.version)} audit of ${report.url}`);
-  console.log(`${col('bold', 'Grade ' + report.grade)} (${report.score}/100)   ${['critical', 'high', 'medium', 'low', 'info'].map((s) => `${s}: ${report.counts[s]}`).join('  ')}`);
+  const gradeLine = report.grade === null ? 'Not scored: endpoint unreachable' : `Grade ${report.grade} (${report.score}/100)`;
+  console.log(`${col('bold', gradeLine)}   ${['critical', 'high', 'medium', 'low', 'info'].map((s) => `${s}: ${report.counts[s]}`).join('  ')}`);
   if (report.protocol.serverInfo) console.log(col('dim', `server: ${JSON.stringify(report.protocol.serverInfo)}  protocol: ${report.protocol.version || 'unknown'}  tools: ${report.inventory.tools.length}`));
   console.log('');
   for (const f of report.findings) {

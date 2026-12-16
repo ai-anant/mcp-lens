@@ -168,6 +168,26 @@ test('export: base name is filesystem safe', () => {
   assert.ok(!/[\\/:*?"<>|]/.test(base));
 });
 
+// 5c. Unreachable endpoint must not be graded
+const dead = await scan({ url: 'http://127.0.0.1:9/mcp', mode: 'cli', timeoutMs: 2500 });
+test('unreachable: no grade and no score, reachable flag false', () => {
+  assert.equal(dead.reachable, false);
+  assert.equal(dead.grade, null);
+  assert.equal(dead.score, null);
+  assert.ok(ids(dead).includes('unreachable'));
+});
+test('unreachable: exports still work and say not scored', () => {
+  const json = JSON.parse(reportToJson(dead));
+  assert.equal(json.grade, null);
+  const pdfText = new TextDecoder().decode(reportToPdf(dead));
+  assert.ok(pdfText.includes('Not scored: endpoint unreachable'));
+  const xlsxText = new TextDecoder().decode(reportToXlsx(dead));
+  assert.ok(xlsxText.includes('not scored (unreachable)'));
+  const html = reportToHtml(dead);
+  assert.ok(html.includes('Not scored (endpoint unreachable)'));
+  assert.ok(reportToCsv(dead).includes('unreachable'));
+});
+
 // 6. Bad input
 await assert.rejects(() => scan({ url: 'not a url', mode: 'cli' }), /valid http/);
 

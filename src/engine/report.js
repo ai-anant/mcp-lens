@@ -171,8 +171,8 @@ export function reportToXlsx(report) {
   const summary = [
     ['Field', 'Value'],
     ['URL', report.url],
-    ['Grade', report.grade],
-    ['Score', String(report.score)],
+    ['Grade', report.grade === null ? 'not scored (unreachable)' : report.grade],
+    ['Score', report.score === null ? '' : String(report.score)],
     ['Mode', report.mode],
     ['Scanned at', report.finishedAt],
     ['Protocol era', report.protocol.era || ''],
@@ -287,7 +287,7 @@ export function reportToPdf(report) {
 
   push('MCP Lens report', { size: 20, bold: true, gap: 6 });
   push(report.url, { size: 11, gap: 4 });
-  push(`Grade ${report.grade} (${report.score}/100)   critical ${report.counts.critical || 0}  high ${report.counts.high || 0}  medium ${report.counts.medium || 0}  low ${report.counts.low || 0}  info ${report.counts.info || 0}`, { bold: true, gap: 2 });
+  push(report.grade === null ? `Not scored: endpoint unreachable   critical ${report.counts.critical || 0}  high ${report.counts.high || 0}  medium ${report.counts.medium || 0}  low ${report.counts.low || 0}  info ${report.counts.info || 0}` : `Grade ${report.grade} (${report.score}/100)   critical ${report.counts.critical || 0}  high ${report.counts.high || 0}  medium ${report.counts.medium || 0}  low ${report.counts.low || 0}  info ${report.counts.info || 0}`, { bold: true, gap: 2 });
   if (report.protocol.serverInfo) push(`Server: ${JSON.stringify(report.protocol.serverInfo)}   Protocol: ${report.protocol.version || 'unknown'} (${report.protocol.era || 'legacy'})`);
   push(`Mode: ${report.mode}   Scanned: ${report.finishedAt}   Tools: ${report.inventory.tools.length}`, { gap: 8 });
 
@@ -395,7 +395,7 @@ ${f.remediation.length ? `<h4>Remediation</h4><ul>${f.remediation.map((r) => `<l
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCP Lens report: ${escHtml(report.url)}</title>
 <style>body{font:15px/1.55 system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 18px;color:#111}h1{font-size:24px;margin:0 0 4px}code,pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}pre{background:#f4f5f7;padding:10px;overflow:auto;border-radius:6px}.meta{color:#555;margin:0 0 16px}.f{border:1px solid #ddd;border-left:4px solid #999;border-radius:6px;padding:12px 16px;margin:12px 0}.sev-high,.sev-critical{border-left-color:#c0392b}.sev-medium{border-left-color:#c98a00}.sev-low{border-left-color:#2f6fa8}.sev{display:inline-block;text-transform:uppercase;font-size:11px;letter-spacing:.05em;border:1px solid #bbb;border-radius:99px;padding:1px 8px;margin-right:6px}.kb{color:#666;font-size:12.5px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f4f5f7}</style></head>
-<body><h1>MCP Lens report</h1><p class="meta">${escHtml(report.url)} · Grade <b>${escHtml(report.grade)}</b> (${escHtml(report.score)}/100) · critical ${report.counts.critical || 0} high ${report.counts.high || 0} medium ${report.counts.medium || 0} low ${report.counts.low || 0} info ${report.counts.info || 0} · scanned ${escHtml(report.finishedAt)} (${escHtml(report.mode)} mode)</p>
+<body><h1>MCP Lens report</h1><p class="meta">${escHtml(report.url)} · ${report.grade === null ? 'Not scored (endpoint unreachable)' : `Grade <b>${escHtml(report.grade)}</b> (${escHtml(report.score)}/100)`} · critical ${report.counts.critical || 0} high ${report.counts.high || 0} medium ${report.counts.medium || 0} low ${report.counts.low || 0} info ${report.counts.info || 0} · scanned ${escHtml(report.finishedAt)} (${escHtml(report.mode)} mode)</p>
 ${rows}
 <h2>Tool inventory (${report.inventory.tools.length})</h2>
 <table><thead><tr><th>Name</th><th>Description</th><th>Annotations</th></tr></thead><tbody>${tools}</tbody></table>
