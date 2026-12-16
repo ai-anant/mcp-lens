@@ -23,6 +23,7 @@
     </div>
     <nav class="tabs" aria-label="Sections">
       <button type="button" data-tab="scan" aria-current="page">Scan</button>
+      <button type="button" data-tab="discover">Discover</button>
       <button type="button" data-tab="top10">Top 10</button>
       <button type="button" data-tab="attacks">Attacks</button>
       <button type="button" data-tab="defences">Defences</button>
@@ -69,6 +70,27 @@
           <p>The report shows a grade, the findings ordered by severity, the tool inventory the server exposes, and the checks that could not be run from the browser. An empty finding list on a <code>cors-blocked</code> result means the server was unreachable from here, not that it is clean.</p>
         </div>
         <div id="report"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= DISCOVER -->
+  <section id="view-discover" hidden>
+    <h1 style="margin-bottom:8px">Find an MCP server, then audit it</h1>
+    <p class="kb-intro">Search the <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer noopener">Official MCP Registry</a> right here: it is a public API with permissive CORS and no key. Entries that publish a hosted endpoint (streamable-http or SSE) can be sent straight to the scanner. The other marketplaces below do not expose a browser-callable search API, so they open in a new tab; copy the server's URL back here. A listing in any of these places is not a security review.</p>
+    <div class="scan-grid">
+      <form class="scan" id="discover-form" novalidate>
+        <label for="discover-q">Search the Official MCP Registry</label>
+        <input id="discover-q" type="search" placeholder="notion, github, weather…" autocomplete="off" spellcheck="false">
+        <button class="primary" type="submit" id="discover-btn">Search</button>
+        <progress id="discover-progress" max="100" value="0" hidden></progress>
+        <p class="fine" id="discover-status"></p>
+      </form>
+      <div>
+        <div id="discover-results"></div>
+        <h2 style="font-size:18px;margin:26px 0 10px;font-weight:620">Marketplaces and stores</h2>
+        <p class="kb-intro">Where MCP servers are listed today. <strong>Live</strong> means this page can search it without a key; <strong>Open</strong> means the search happens on the marketplace site.</p>
+        <div class="findings" id="marketplaces-list"></div>
       </div>
     </div>
   </section>
@@ -155,7 +177,7 @@ node tests/run-tests.mjs</pre></div>
 
 <footer>
   <div class="wrap">
-    <p>MCP Lens is a static page and a Node CLI sharing one scan engine. Source on <a href="https://github.com/ai-anant/mcp-lens">github.com/ai-anant/mcp-lens</a>, MIT licensed.</p>
+    <p>MCP Lens is a static page and a Node CLI sharing one scan engine. Source on <a href="https://github.com/ai-anant/mcp-lens">github.com/ai-anant/mcp-lens</a>, GPL-3.0 licensed.</p>
     <p>Knowledge base compiled 2026-12-17 against MCP specification revisions up to 2026-07-28. Re-verify normative quotes against the specification before citing them.</p>
   </div>
 </footer>

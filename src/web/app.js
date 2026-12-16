@@ -33,7 +33,7 @@ const STEP_LABEL = {
 
 // ------------------------------------------------------------------ tabs ---
 function showTab(tab) {
-  const valid = ['scan', 'top10', 'attacks', 'defences', 'cli'];
+  const valid = ['scan', 'discover', 'top10', 'attacks', 'defences', 'cli'];
   const t = valid.includes(tab) ? tab : 'scan';
   for (const btn of $$('nav.tabs button')) {
     if (btn.dataset.tab === t) btn.setAttribute('aria-current', 'page');
@@ -364,6 +364,101 @@ function renderTop10() {
     .join('');
 }
 
+// -------------------------------------------------------------- registry ---
+const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers';
+
+function remoteEndpoints(entry) {
+  const remotes = (entry.server && entry.server.remotes) || [];
+  return remotes
+    .filter((r) => r && r.url && /^https:/.test(r.url))
+    .map((r) => ({ url: r.url, type: r.type || 'streamable-http', headers: r.headers || [] }));
+}
+
+function renderRegistryResults(items, query, opts = {}) {
+  const box = $('#discover-results');
+  const parts = [];
+  if (!items.length) {
+    parts.push(`<div class="empty-state"><h3>No registry entries for "${esc(query)}"</h3><p>The Official MCP Registry had no match. Try another term, or search one of the marketplaces below.</p></div>`);
+  }
+  for (const it of items) {
+    const srv = it.server || {};
+    const meta = (it._meta && it._meta['io.modelcontextprotocol.registry/official']) || {};
+    const remotes = remoteEndpoints(it);
+    const repo = srv.repository && srv.repository.url;
+    const pkgs = (srv.packages || []).map((p) => `${p.registryType || '?'}:${p.identifier || p.name || ''}`).join(', ');
+    parts.push(`<article class="finding" style="border-left-color:var(--line)">
+  <div class="f-body" style="border-top:0;padding-top:14px">
+    <div class="kb-entry-head"><h3 style="margin:0;font-size:15.5px">${esc(srv.name || 'unnamed')}</h3><span class="kb-slug">v${esc(srv.version || '?')}${meta.isLatest === false ? ' · older version' : ''}${meta.status ? ' · ' + esc(meta.status) : ''}</span></div>
+    <p style="margin:6px 0 0">${esc(srv.description || 'No description in the registry entry.')}</p>
+    <div class="kb-label">Hosted endpoints</div>
+    ${remotes.length
+      ? remotes.map((r) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><code style="font-size:12px">${esc(r.url)}</code><span class="chip">${esc(r.type)}</span>${r.headers.some((x) => x.isSecret) ? '<span class="chip">needs key</span>' : ''}<button type="button" class="scan-endpoint" data-url="${esc(r.url)}">Scan this endpoint</button></div>`).join('')
+      : `<p style="margin:0;color:var(--faint)">No hosted endpoint in the entry. ${pkgs ? `Distributed as ${esc(pkgs)} (local install, no URL to scan).` : 'No package info either.'}</p>`}
+    ${repo ? `<div class="sources" style="margin-top:8px"><a href="${esc(repo)}" target="_blank" rel="noreferrer noopener">repository</a></div>` : ''}
+  </div>
+</article>`);
+  }
+  box.innerHTML = parts.join('\n');
+  for (const btn of $$('.scan-endpoint', box)) {
+    btn.addEventListener('click', () => {
+      const url = btn.dataset.url;
+      urlInput.value = url;
+      showTab('scan');
+      form.requestSubmit();
+    });
+  }
+}
+
+async function searchRegistry(query) {
+  const btn = $('#discover-btn');
+  const prog = $('#discover-progress');
+  const status = $('#discover-status');
+  btn.disabled = true;
+  prog.hidden = false;
+  prog.value = 20;
+  status.textContent = `Searching the Official MCP Registry for "${query}"…`;
+  $('#discover-results').innerHTML = '';
+  try {
+    const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20`, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
+    prog.value = 70;
+    const data = await res.json();
+    const items = data.servers || [];
+    renderRegistryResults(items, query);
+    const scannable = items.filter((it) => remoteEndpoints(it).length).length;
+    status.textContent = `${items.length} entr${items.length === 1 ? 'y' : 'ies'} in the registry, ${scannable} with a hosted endpoint. ${data.metadata && data.metadata.nextCursor ? 'More results exist; refine the search to narrow.' : ''}`;
+    if (!items.length) status.textContent = `Nothing found for "${query}" in the Official MCP Registry.`;
+  } catch (err) {
+    $('#discover-results').innerHTML = `<div class="error-box">Registry search failed: ${esc(err.message)}. The registry may be down or blocked; use the marketplace links below.</div>`;
+    status.textContent = '';
+  } finally {
+    btn.disabled = false;
+    prog.hidden = true;
+  }
+}
+
+$('#discover-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('#discover-q').value.trim();
+  if (q) searchRegistry(q);
+});
+
+function renderMarketplaces() {
+  const list = $('#marketplaces-list');
+  if (!KB.marketplaces || !KB.marketplaces.length) return;
+  list.innerHTML = KB.marketplaces
+    .map((m) => `<article class="finding" style="border-left-color:var(--line)">
+  <div class="f-body" style="border-top:0;padding-top:14px">
+    <div class="kb-entry-head"><h3 style="margin:0;font-size:15.5px"><a href="${esc(m.url)}" target="_blank" rel="noreferrer noopener">${esc(m.name)}</a></h3><span class="chip ${m.search === 'live' ? 'good' : ''}">${m.search === 'live' ? 'searchable here' : 'open site'}</span></div>
+    <p style="margin:6px 0 0">${esc(m.what_it_is)}</p>
+    <p style="margin:6px 0 0;color:var(--faint);font-size:12.5px">${esc(m.note || '')}</p>
+  </div>
+</article>`)
+    .join('');
+}
+
 renderKnowledge();
+renderTop10();
+renderMarketplaces();
 renderTop10();
 showTab(location.hash.slice(1) || 'scan');

@@ -72,4 +72,8 @@ The catalogue was compiled on 2026-12-17 against the MCP specification revisions
 
 ## Licence
 
-MIT
+GPL-3.0. See `LICENSE`.
+
+## Discover tab
+
+The Discover tab searches the Official MCP Registry (registry.modelcontextprotocol.io) live from the browser: it is a public, CORS-open, key-less API. Entries that publish a hosted HTTPS endpoint can be sent to the scanner in one click. Eleven other marketplaces and directories (GitHub MCP Registry, Smithery, Glama, PulseMCP, mcp.so, Docker MCP Catalog, MCP Market, Cursor Directory, Claude connectors, Awesome MCP Servers, mcpservers.org) are catalogued with notes on why each one is site-search only from a static page. A listing anywhere is not a security review.

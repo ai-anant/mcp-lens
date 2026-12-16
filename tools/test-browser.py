@@ -93,6 +93,22 @@ def main():
         check("defences view visible", page.is_visible("#view-defences"))
         check("defences renders same count", page.locator("#defences-list .kb-entry").count() == n_entries)
 
+        # Discover tab: marketplace cards + live registry search
+        page.click('nav.tabs button[data-tab="discover"]')
+        page.wait_for_timeout(150)
+        check("discover view visible", page.is_visible("#view-discover"))
+        check("marketplaces rendered", page.locator("#marketplaces-list article").count() >= 10)
+        page.fill("#discover-q", "notion")
+        page.click("#discover-btn")
+        page.wait_for_selector("#discover-results article", timeout=15000)
+        page.wait_for_timeout(300)
+        n_res = page.locator("#discover-results article").count()
+        check("registry search returns results", n_res >= 1, f"{n_res}")
+        status = page.inner_text("#discover-status")
+        check("registry status mentions endpoint counts", "hosted endpoint" in status, status)
+        res_text = page.inner_text("#discover-results")
+        check("results show endpoint or package info", ("Hosted endpoints" in res_text) or ("Distributed as" in res_text), res_text[:200])
+
         # CLI tab
         page.click('nav.tabs button[data-tab="cli"]')
         page.wait_for_timeout(150)
@@ -137,7 +153,7 @@ def main():
         page.wait_for_timeout(250)
         mob = page.evaluate("() => ({overflow: document.documentElement.scrollWidth > window.innerWidth + 1, w: window.innerWidth, sw: document.documentElement.scrollWidth})")
         check("no horizontal overflow at 390px (scan)", not mob["overflow"], str(mob))
-        for tab in ["top10", "attacks", "defences", "cli"]:
+        for tab in ["discover", "top10", "attacks", "defences", "cli"]:
             page.click(f'nav.tabs button[data-tab="{tab}"]')
             page.wait_for_timeout(120)
             mob = page.evaluate("() => ({overflow: document.documentElement.scrollWidth > window.innerWidth + 1, sw: document.documentElement.scrollWidth})")

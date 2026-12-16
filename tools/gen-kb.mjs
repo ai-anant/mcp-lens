@@ -18,6 +18,10 @@ const REQ = ['id', 'title', 'category', 'severity_default', 'what_it_is', 'attac
 const seen = new Set();
 const CATS = new Set((kb.categories || []).map((c) => c.id));
 if (!Array.isArray(kb.entries) || kb.entries.length < 5) errors.push('entries must be an array with at least 5 entries');
+for (const m of kb.marketplaces || []) {
+  if (!m.id || !m.name || !m.url || !m.what_it_is) errors.push(`marketplace ${m.id || '?'}: needs id, name, url, what_it_is`);
+  if (!/^https?:\/\//.test(m.url || '')) errors.push(`marketplace ${m.id}: bad url`);
+}
 
 for (const e of kb.entries || []) {
   for (const k of REQ) if (!(k in e) || e[k] === '' || e[k] === null) errors.push(`${e.id || '?'}: missing ${k}`);

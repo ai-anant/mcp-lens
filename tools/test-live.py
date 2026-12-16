@@ -60,6 +60,16 @@ def main():
         check("live: title", "MCP Lens" in style["title"], style["title"])
         check("live: no desktop overflow", not style["overflow"])
 
+        page.click('nav.tabs button[data-tab="discover"]')
+        page.wait_for_timeout(150)
+        check("live: marketplaces rendered", page.locator("#marketplaces-list article").count() >= 10)
+        page.fill("#discover-q", "weather")
+        page.click("#discover-btn")
+        try:
+            page.wait_for_selector("#discover-results article", timeout=15000)
+            check("live: registry search works from the page", page.locator("#discover-results article").count() >= 1)
+        except Exception:
+            check("live: registry search works from the page", False, "no results rendered")
         page.click('nav.tabs button[data-tab="top10"]')
         page.wait_for_timeout(150)
         check("live: top10 renders 10 items", page.locator("#top10-list .top10-item").count() == 10)

@@ -241,6 +241,12 @@ export const KB = {
       "publisher": "MITRE",
       "url": "https://cwe.mitre.org/data/definitions/209.html",
       "note": "The standard reference for the error-detail-leak finding."
+    },
+    {
+      "title": "Official MCP Registry",
+      "publisher": "Model Context Protocol project",
+      "url": "https://registry.modelcontextprotocol.io/",
+      "note": "The public registry the live search uses: /v0/servers?search=...&version=latest, CORS open, no key. Entries carry remotes (hosted endpoint URLs) and packages."
     }
   ],
   "entries": [
@@ -1002,6 +1008,128 @@ export const KB = {
       "checks": [
         "error-detail-leak"
       ]
+    }
+  ],
+  "marketplaces": [
+    {
+      "id": "official-registry",
+      "name": "Official MCP Registry",
+      "url": "https://registry.modelcontextprotocol.io/",
+      "operator": "MCP project (Model Context Protocol)",
+      "what_it_is": "The registry run by the MCP project itself. Server entries carry a namespaced name, version, description, repository link, hosted remotes (streamable-http or sse URLs) or package coordinates, and an official metadata block with publish status.",
+      "search": "live",
+      "note": "Public API at /v0/servers, Access-Control-Allow-Origin: *, no key. Search, latest-version filter and pagination work from the browser. This page searches it live.",
+      "endpoint_data": true
+    },
+    {
+      "id": "github-mcp",
+      "name": "GitHub MCP Registry",
+      "url": "https://github.com/mcp",
+      "operator": "GitHub",
+      "what_it_is": "GitHub's curated MCP registry view, with one-click install into Copilot and VS Code and repository context for each server.",
+      "search": "link",
+      "note": "Discovery is served through GitHub; no separate unauthenticated CORS endpoint found (Dec 2026). Open the site to search.",
+      "endpoint_data": false
+    },
+    {
+      "id": "smithery",
+      "name": "Smithery",
+      "url": "https://smithery.ai/",
+      "operator": "Smithery (now part of Arcade)",
+      "what_it_is": "Directory and hosting layer for MCP servers, with a config builder and hosted server URLs.",
+      "search": "link",
+      "note": "registry.smithery.ai did not resolve in our check (Dec 2026) and the site search is interactive. Hosted endpoints appear in the Official MCP Registry too.",
+      "endpoint_data": true
+    },
+    {
+      "id": "glama",
+      "name": "Glama MCP Registry",
+      "url": "https://glama.ai/mcp/servers",
+      "operator": "Glama",
+      "what_it_is": "Large index of open-source MCP servers (page title reported 146,162 servers on 2026-12-17), with quality scores and host integration.",
+      "search": "link",
+      "note": "API requires a key from glama.ai/settings/api-keys and a visible attribution licence. Search on the site.",
+      "endpoint_data": true
+    },
+    {
+      "id": "pulsemcp",
+      "name": "PulseMCP",
+      "url": "https://www.pulsemcp.com/servers",
+      "operator": "PulseMCP",
+      "what_it_is": "Directory of MCP servers and clients with a weekly newsletter and API access.",
+      "search": "link",
+      "note": "The v0beta API returns a sunset notice and the site sits behind Cloudflare for non-browser clients (Dec 2026). Search on the site.",
+      "endpoint_data": true
+    },
+    {
+      "id": "mcp-so",
+      "name": "mcp.so",
+      "url": "https://mcp.so/",
+      "operator": "mcp.so",
+      "what_it_is": "Community directory of MCP servers for Claude, Cursor and other hosts.",
+      "search": "link",
+      "note": "The API rejects non-HTML callers, so nothing is searchable from a static page.",
+      "endpoint_data": false
+    },
+    {
+      "id": "docker-mcp-catalog",
+      "name": "Docker MCP Catalog",
+      "url": "https://hub.docker.com/catalogs/mcp",
+      "operator": "Docker",
+      "what_it_is": "Curated catalog of containerised MCP servers published and signed as Docker images, run through the MCP Toolkit.",
+      "search": "link",
+      "note": "Catalog search runs in Docker Hub. Servers are local containers, not hosted endpoints.",
+      "endpoint_data": false
+    },
+    {
+      "id": "mcp-market",
+      "name": "MCP Market",
+      "url": "https://mcpmarket.com/",
+      "operator": "MCP Market",
+      "what_it_is": "Commercial directory and marketplace for MCP servers.",
+      "search": "link",
+      "note": "Search on the site; a bot checkpoint answered our request (Dec 2026).",
+      "endpoint_data": false
+    },
+    {
+      "id": "cursor-directory",
+      "name": "Cursor Directory (MCP)",
+      "url": "https://cursor.directory/mcp",
+      "operator": "Cursor Directory community",
+      "what_it_is": "Community directory of MCP servers and rules for Cursor.",
+      "search": "link",
+      "note": "Search on the site; a bot checkpoint answered our request (Dec 2026).",
+      "endpoint_data": false
+    },
+    {
+      "id": "claude-directory",
+      "name": "Claude connectors directory",
+      "url": "https://claude.ai/directory",
+      "operator": "Anthropic",
+      "what_it_is": "Anthropic's directory of connectors available to Claude users.",
+      "search": "link",
+      "note": "Browsing requires a Claude account; the site is behind Cloudflare.",
+      "endpoint_data": true
+    },
+    {
+      "id": "awesome-mcp-servers",
+      "name": "Awesome MCP Servers",
+      "url": "https://github.com/punkpeye/awesome-mcp-servers",
+      "operator": "Community (punkpeye)",
+      "what_it_is": "A community-maintained list of MCP servers grouped by category.",
+      "search": "link",
+      "note": "A list rather than a registry: no endpoint metadata to pick from. The raw README is readable cross-origin.",
+      "endpoint_data": false
+    },
+    {
+      "id": "mcpservers-org",
+      "name": "mcpservers.org",
+      "url": "https://mcpservers.org/",
+      "operator": "mcpservers.org",
+      "what_it_is": "Community MCP server directory.",
+      "search": "link",
+      "note": "Search on the site; Cloudflare challenge answered our request (Dec 2026).",
+      "endpoint_data": false
     }
   ]
 };
