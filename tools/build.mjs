@@ -45,9 +45,17 @@ copyFileSync(cssOut, resolve(dist, 'assets', cssName));
 rmSync(jsOut);
 rmSync(cssOut);
 
+// 3b. CORS survey index (optional; only present after tools/cors-survey.py has run)
+let corsName = '';
+const corsSrc = resolve(web, 'cors-index.json');
+if (existsSync(corsSrc)) {
+  corsName = `cors.${hash(corsSrc)}.json`;
+  copyFileSync(corsSrc, resolve(dist, 'assets', corsName));
+}
+
 // 4. html
 let html = readFileSync(resolve(web, 'index.html'), 'utf8');
-html = html.replace('__CSS__', `assets/${cssName}`).replace('__JS__', `assets/${jsName}`);
+html = html.replace('__CSS__', `assets/${cssName}`).replace('__JS__', `assets/${jsName}`).replace('__CORS__', corsName ? `assets/${corsName}` : '');
 writeFileSync(resolve(dist, 'index.html'), html);
 copyFileSync(resolve(dist, 'index.html'), resolve(dist, '404.html'));
 writeFileSync(resolve(dist, '.nojekyll'), '');
@@ -59,7 +67,8 @@ const out = rebuildHtml();
 
 const plausibleCount = (out.match(/plausible\.io\/js\/pa-sjpKwHVg4d1VODUkOil7t\.js/g) || []).length;
 if (plausibleCount !== 1) gate.push(`analytics snippet must appear exactly once, found ${plausibleCount}`);
-if (/\{\{[A-Za-z_]+\}\}|__CSS__|__JS__/.test(out)) gate.push('unreplaced template placeholder in index.html');
+if (/\{\{[A-Za-z_]+\}\}|__CSS__|__JS__|__CORS__/.test(out)) gate.push('unreplaced template placeholder in index.html');
+if (corsName && !out.includes(`assets/${corsName}`)) gate.push('cors index asset not referenced in html');
 if (/(?:src|href)=["']https?:\/\/(localhost|127\.0\.0\.1)/.test(out)) gate.push('asset or link points at localhost in published html');
 if (!/id="search-form"/.test(out) || !/id="view-home"/.test(out)) gate.push('home search markup missing');
 if (!/id="marketplaces-list"/.test(out)) gate.push('marketplaces list missing from html');
@@ -84,4 +93,5 @@ console.log('dist built:');
 console.log(`  index.html, 404.html, .nojekyll`);
 console.log(`  assets/${cssName} (${readFileSync(resolve(dist, 'assets', cssName)).length} bytes)`);
 console.log(`  assets/${jsName} (${js.length} bytes)`);
+if (corsName) console.log(`  assets/${corsName} (${readFileSync(resolve(dist, 'assets', corsName)).length} bytes)`);
 console.log('gates passed: analytics=1, no placeholders, no localhost, engine present');

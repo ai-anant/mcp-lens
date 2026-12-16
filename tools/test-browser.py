@@ -70,6 +70,8 @@ def main():
         check("status mentions Official MCP Registry", "Official MCP Registry" in page.inner_text("#home-status"))
         check("at least one result offers Audit", page.locator("#results .run-btn").count() >= 1)
         check("results show endpoint or package info", "Notion" in page.inner_text("#results") or "notion" in page.inner_text("#results"))
+        check("CORS badges rendered on results", page.locator("#results .cors-badge").count() >= 1, str(page.locator("#results .cors-badge").count()))
+        check("status reports CORS issue count", "CORS issues" in page.inner_text("#home-status"), page.inner_text("#home-status")[:160])
 
         # Direct URL audit of the mock server via the hidden advanced form
         page.click("details.adv summary")

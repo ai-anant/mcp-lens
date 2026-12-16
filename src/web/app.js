@@ -78,11 +78,52 @@ function remoteEndpoints(entry) {
     .map((r) => ({ url: r.url, type: r.type || 'streamable-http', headers: r.headers || [] }));
 }
 
+// ----------------------------------------------------------- cors badges ---
+const CORS_LABEL = {
+  wildcard: ['CORS wildcard', 'critical', 'Any website can read responses from this server (Access-Control-Allow-Origin: *). Nailed-on CORS issue.'],
+  reflected: ['CORS reflects any origin', 'critical', 'Echoes whatever Origin is sent, which is equivalent to a wildcard. Nailed-on CORS issue.'],
+  allowlist: ['CORS allowlist', 'good', 'Allows one specific origin and not another; browser access is restricted by policy.'],
+  'open-origin': ['CORS echoes origin', 'critical', 'Echoes the probe origin; the second-origin probe failed so reflection could not be confirmed, but an origin-echoing server is open to any site until proven otherwise.'],
+  denied: ['origin rejected', 'good', 'Invalid Origin answered with 403. Correct posture for third-party browser origins.'],
+  none: ['no CORS headers', '', 'No CORS headers for a third-party origin; browser clients are blocked and the server is not browser-auditable.'],
+  unreachable: ['unreachable at survey', '', 'Did not answer the survey probe (DNS, TLS or timeout from the survey host).'],
+};
+
+let corsIndex = null;
+let corsLoadTried = false;
+async function loadCorsIndex() {
+  if (corsLoadTried) return;
+  corsLoadTried = true;
+  const meta = document.getElementById('cors-meta');
+  const src = meta && meta.dataset.src;
+  if (!src) return;
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return;
+    corsIndex = await res.json();
+  } catch {
+    corsIndex = null;
+  }
+}
+
+function corsBadges(url) {
+  if (!corsIndex || !corsIndex.data) return { html: '', issue: false };
+  const rec = corsIndex.data[url];
+  if (!rec) return { html: '', issue: false };
+  const [label, cls, title] = CORS_LABEL[rec.cors] || [rec.cors, '', ''];
+  const flags = rec.flags || [];
+  let html = `<span class="chip ${cls} cors-badge" title="${esc(title)}"><span class="dot"></span>${esc(label)}</span>`;
+  if (flags.includes('credentials')) html += `<span class="chip critical cors-badge" title="Access-Control-Allow-Credentials: true alongside an open origin policy"><span class="dot"></span>credentials allowed</span>`;
+  if (flags.includes('auth-or-refusal')) html += `<span class="chip cors-badge" title="Answered ${esc(rec.status)} to an unauthenticated initialize">${rec.status === 401 ? 'needs token' : 'refused (403)'}</span>`;
+  return { html, issue: rec.cors === 'wildcard' || rec.cors === 'reflected' };
+}
+
 async function registrySearch(query) {
   const btn = $('#search-btn');
   btn.disabled = true;
   statusEl.textContent = `Searching the Official MCP Registry for "${query}"…`;
   resultsEl.innerHTML = '';
+  await loadCorsIndex();
   try {
     const res = await fetch(`${REGISTRY}?search=${encodeURIComponent(query)}&limit=20&version=latest`, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`Registry returned HTTP ${res.status}`);
@@ -103,7 +144,15 @@ function renderRegistryResults(items, query, meta) {
     return;
   }
   const scannable = items.filter((it) => remoteEndpoints(it).length).length;
-  statusEl.textContent = `${items.length} entr${items.length === 1 ? 'y' : 'ies'} in the Official MCP Registry, ${scannable} with a hosted endpoint${meta.nextCursor ? '. More exist; refine the search to narrow' : ''}.`;
+  let issueCount = 0;
+  const eps = new Set();
+  for (const it of items) for (const r of remoteEndpoints(it)) eps.add(r.url);
+  if (corsIndex && corsIndex.data) for (const u of eps) { const r = corsIndex.data[u]; if (r && (r.cors === 'wildcard' || r.cors === 'reflected')) issueCount++; }
+  const surveyDate = corsIndex && corsIndex.generated_at ? corsIndex.generated_at.slice(0, 10) : '';
+  const corsNote = corsIndex
+    ? ` CORS issues (wildcard or origin reflection): ${issueCount} of ${eps.size} listed endpoint${eps.size === 1 ? '' : 's'} (registry CORS survey ${surveyDate}; endpoints outside the sample carry no badge).`
+    : '';
+  statusEl.textContent = `${items.length} entr${items.length === 1 ? 'y' : 'ies'} in the Official MCP Registry, ${scannable} with a hosted endpoint${meta.nextCursor ? '. More exist; refine the search to narrow' : ''}.${corsNote}`;
   resultsEl.innerHTML = items
     .map((it) => {
       const srv = it.server || {};
@@ -113,12 +162,13 @@ function renderRegistryResults(items, query, meta) {
       const pkgs = (srv.packages || []).map((p) => `${p.registryType || '?'}:${p.identifier || p.name || ''}`).join(', ');
       const endpoint = remotes[0];
       const extra = remotes.slice(1);
-      return `<article class="res">
+      const cb = endpoint ? corsBadges(endpoint.url) : { html: '', issue: false };
+      return `<article class="res${cb.issue ? ' res-issue' : ''}">
   <div class="res-main">
     <h3>${esc(srv.name || 'unnamed')} <span>v${esc(srv.version || '?')}${metaO.status && metaO.status !== 'active' ? ' · ' + esc(metaO.status) : ''}</span></h3>
     <p>${esc(srv.description || 'No description in the registry entry.')}</p>
     <p class="res-meta">${endpoint
-      ? `<code>${esc(endpoint.url)}</code> <span class="chip">${esc(endpoint.type)}</span>${endpoint.headers.some((x) => x.isSecret) ? ' <span class="chip">needs key</span>' : ''}`
+      ? `<code>${esc(endpoint.url)}</code> <span class="chip">${esc(endpoint.type)}</span>${endpoint.headers.some((x) => x.isSecret) ? ' <span class="chip">needs key</span>' : ''} ${cb.html}`
       : pkgs
         ? `No hosted endpoint. Distributed as ${esc(pkgs)} (local install).`
         : 'No hosted endpoint and no package details.'}${repo ? ` <a href="${esc(repo)}" target="_blank" rel="noreferrer noopener">repository</a>` : ''}</p>

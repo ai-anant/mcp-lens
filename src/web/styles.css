@@ -86,6 +86,8 @@ details.adv[open] summary::after { content: " ▴"; }
 .results { width: min(860px, 100%); margin: 8px auto 0; text-align: left; }
 .res { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 16px; margin-bottom: 10px; background: #fff; }
 .res:hover { box-shadow: 0 1px 8px rgba(32, 33, 36, 0.10); }
+.res.res-issue { border-left: 3px solid var(--high); }
+.cors-badge { margin-left: 4px; }
 .res-main { min-width: 0; flex: 1 1 auto; }
 .res h3 { margin: 0 0 2px; font-size: 15px; font-weight: 620; word-break: break-word; }
 .res h3 span { font-family: var(--mono); font-size: 11.5px; font-weight: 400; color: var(--faint); margin-left: 4px; }

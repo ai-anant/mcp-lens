@@ -39,3 +39,12 @@ Compiled 2026-12-17. One line of rationale per decision.
 - **Exports are generated in the browser.** JSON, CSV and HTML are strings; `.xlsx` is a stored ZIP built by hand (three sheets: Summary, Findings, Tools); the PDF is a hand-written multi-page text document. No dependency added to the bundle for an export. Verified with openpyxl and pypdf.
 - **Report module separate from the UI.** `src/engine/report.js` holds the exporters so Node tests can assert on them without a browser.
 - **Light theme.** The previous dark layout went away with the redesign; chips, severity colours and knowledge cards were carried over on a white palette.
+
+## CORS survey badges
+
+- **Static dataset rather than a live per-result probe.** The page cannot read `Access-Control-Allow-Origin` (not exposed) and cannot forge a second `Origin`, so it cannot tell a wildcard from an allowlist on its own. A CLI-style survey run offline produces `src/web/cors-index.json`; the page joins search results against it. Rationale: gives an outright CORS verdict before the user clicks anything, without a backend.
+- **Reflection needs two origins.** One probe with our page origin cannot distinguish "allows us" from "allows everyone". The survey sends a second request with an unrelated Origin; echo of both means reflection, echo of one means an allowlist or a denial.
+- **Relevance sample, stated in the UI.** The registry paginates at 100 per request and a full crawl runs into minutes, so the survey harvests the 100 latest matches for ~60 topics. Endpoints outside the sample carry no badge and the status line says so.
+- **Unreachable and rejected are labelled as such.** A survey timeout is `unreachable at survey`, a 403 origin refusal is `origin rejected`; neither is presented as a CORS issue.
+
+- **Burst probing lies about reachability.** Running 24 workers over ~2,400 hosts made the resolver mark 2,227 as unreachable; a later pass with 6 workers recovered more than nine in ten. `tools/cors-recheck.py` is a required second pass, and a future survey should start at <=6 workers with a jittered pause.

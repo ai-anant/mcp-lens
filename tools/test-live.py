@@ -65,6 +65,8 @@ def main():
         check("live: registry search returns results", page.locator("#results .res").count() >= 1)
         check("live: status mentions registry", "Official MCP Registry" in page.inner_text("#home-status"))
         check("live: results offer Audit buttons", page.locator("#results .run-btn").count() >= 1)
+        check("live: CORS badges on results", page.locator("#results .cors-badge").count() >= 1, str(page.locator("#results .cors-badge").count()))
+        check("live: status reports CORS issue count", "CORS issues" in page.inner_text("#home-status"), page.inner_text("#home-status")[:180])
 
         # Direct audit of a public endpoint
         page.click("details.adv summary")

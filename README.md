@@ -11,6 +11,10 @@ Paste an MCP Streamable HTTP endpoint URL and the scanner runs the handshake, en
 
 The landing page is a single search box, Google style. Type a term and it searches the Official MCP Registry live (public API, CORS open, no key); paste a URL and it audits that endpoint directly. Picking a result with a hosted endpoint runs the scan. The report downloads as JSON, Excel (`.xlsx`, three sheets), PDF, CSV or a self-contained HTML file, all generated in the browser with no backend. Everything else (OWASP MCP Top 10, attack and defence catalogue, marketplace directory, CLI docs) sits behind the footer links.
 
+## CORS badges on search results
+
+`tools/cors-survey.py` probes the registry's hosted endpoints with an `OPTIONS` preflight from `https://ai-anant.github.io` and an unauthenticated `initialize` carrying an unrelated `Origin`. A second pass (`tools/cors-recheck.py`) re-probes entries that came back unreachable under burst load, with lower concurrency and a jittered retry; the first pass marked about nine in ten of those unreachable when they were only rate-limited, so the recheck is part of the run. The pair separates a real allowlist from a reflection. The result is published as `assets/cors.<hash>.json` and the page badges each search result: `CORS wildcard` or `CORS reflects any origin` in red (any website can read the server's responses), `CORS allowlist` / `origin rejected` in green, `no CORS headers`, `unreachable at survey`, plus `credentials allowed` and `needs token`. The status line counts the flagged endpoints in the result list. Coverage is a relevance sample (the 100 latest matches for each of ~60 topics), not the whole registry, because the registry paginates at 100 per request and a full crawl takes minutes.
+
 ## What it checks
 
 | Check | Where it runs | Finding id |
