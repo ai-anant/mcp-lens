@@ -124,6 +124,7 @@ export async function scan(opts) {
     prompts: [],
     authNone: false,
     reachable: false,
+    outcome: 'scanned',
     httpStatus: 0,
     headers: {},
   };
@@ -227,6 +228,7 @@ export async function scan(opts) {
           'low',
         );
       }
+      state.outcome = 'error';
       return finish({ url, mode, startedAt, findings, state, progress });
     }
     F(
@@ -264,19 +266,35 @@ export async function scan(opts) {
   }
 
   if (init.status === 401 || init.status === 403) {
+    state.outcome = 'blocked';
     const challenge = parseAuthChallenge(init.headers['www-authenticate']);
     state.authChallenge = challenge;
-    F(
-      'auth-required',
-      'Endpoint requires authentication',
-      'info',
-      'auth',
-      'The server refused an unauthenticated initialize. That is the expected posture for a server that holds private data.',
-      [`status: ${init.status}`, `www-authenticate: ${init.headers['www-authenticate'] || '(missing)'}`],
-      ['To enumerate tools behind auth, supply a bearer token in the auditor (CLI --token) and re-run.'],
-      ['mcp-auth'],
-      'high',
-    );
+    const isOriginRefusal = init.status === 403 && !init.headers['www-authenticate'];
+    if (isOriginRefusal) {
+      F(
+        'access-denied',
+        'Server refused the request (HTTP 403)',
+        'info',
+        'origin',
+        'The server answered 403 without an authentication challenge. In a browser this usually means Origin validation rejected this page (the server allows only its own client origins), or a WAF blocked the cross-origin request. A 403 here is the correct posture for a server that does not want arbitrary browser origins; it also means this page cannot audit it. No grade is given because nothing was inspected.',
+        [`status: ${init.status}`, `origin sent by the browser: the page origin`, `www-authenticate: (absent)`, `headers: ${fmtHeaders(init.headers)}`],
+        ['Use the CLI from a trusted network position; it sends a controlled Origin and can read the response headers.', 'If this server is meant to serve browser clients, check its Origin allowlist; otherwise leave it closed.'],
+        ['origin-validation'],
+        'medium',
+      );
+    } else {
+      F(
+        'auth-required',
+        'Endpoint requires authentication',
+        'info',
+        'auth',
+        'The server refused an unauthenticated initialize. That is the expected posture for a server that holds private data.',
+        [`status: ${init.status}`, `www-authenticate: ${init.headers['www-authenticate'] || '(missing)'}`],
+        ['To enumerate tools behind auth, supply a bearer token in the auditor (CLI --token) and re-run.'],
+        ['mcp-auth'],
+        'high',
+      );
+    }
     if (!init.headers['www-authenticate']) {
       F(
         'auth-challenge-missing',
@@ -444,6 +462,7 @@ export async function scan(opts) {
       ['mcp-protocol'],
       'high',
     );
+    state.outcome = 'error';
     return finish({ url, mode, startedAt, findings, state, progress });
   }
   if (!modern && init.message && init.message.error) {
@@ -458,6 +477,7 @@ export async function scan(opts) {
       ['mcp-protocol'],
       'high',
     );
+    state.outcome = 'error';
     return finish({ url, mode, startedAt, findings, state, progress });
   }
 
@@ -1172,7 +1192,9 @@ function finish({ url, mode, startedAt, findings, state, progress }) {
     deduction += SEVERITY_WEIGHT[f.severity] || 0;
   }
   const reachable = Boolean(state.reachable);
-  const score = reachable ? Math.max(0, 100 - deduction) : null;
+  const outcome = state.outcome || 'scanned';
+  const scored = reachable && outcome === 'scanned';
+  const score = scored ? Math.max(0, 100 - deduction) : null;
   const grade = score === null ? null : score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
   findings.sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
 
@@ -1196,6 +1218,7 @@ function finish({ url, mode, startedAt, findings, state, progress }) {
     startedAt,
     finishedAt: new Date().toISOString(),
     reachable,
+    outcome,
     score,
     grade,
     counts,
@@ -1222,7 +1245,8 @@ export function summarizeText(report) {
   const { grade, score, counts, findings } = report;
   const lines = [];
   lines.push(`MCP Lens report for ${report.url}`);
-  lines.push(grade ? `Grade ${grade} (${score}/100)  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}` : `Not reachable  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}`);
+  const head = grade ? `Grade ${grade} (${score}/100)` : outcome === 'blocked' ? 'Not scored: access blocked' : 'Not scored: endpoint unreachable';
+  lines.push(`${head}  critical:${counts.critical} high:${counts.high} medium:${counts.medium} low:${counts.low} info:${counts.info}`);
   lines.push('');
   for (const f of findings) {
     lines.push(`[${f.severity.toUpperCase()}] ${f.id}: ${f.title}`);

@@ -283,8 +283,9 @@ export const KB = {
         "https://www.oligo.security/blog/critical-rce-vulnerability-in-anthropic-mcp-inspector-cve-2025-49596"
       ],
       "checks": [
-        "origin-validation-missing",
-        "loopback-endpoint"
+        "access-denied",
+        "loopback-endpoint",
+        "origin-validation-missing"
       ]
     },
     {

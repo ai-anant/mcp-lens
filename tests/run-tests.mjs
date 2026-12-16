@@ -70,6 +70,17 @@ const hardenedNoAuth = await scan({ url: mock.hardenedUrl, mode: 'cli' });
 test('hardened: 401 reported as auth-required, not as an exposure', () => {
   assert.ok(ids(hardenedNoAuth).includes('auth-required'));
   assert.ok(!ids(hardenedNoAuth).includes('auth-none'));
+  assert.equal(hardenedNoAuth.outcome, 'blocked');
+  assert.equal(hardenedNoAuth.grade, null);
+});
+// A non-allowlisted Origin gets 403 without a WWW-Authenticate challenge.
+const withForeignOrigin = (u, o) => fetch(u, { ...o, headers: { ...(o.headers || {}), Origin: 'https://ai-anant.github.io' } });
+const originBlocked = await scan({ url: mock.hardenedUrl, mode: 'cli', fetchImpl: withForeignOrigin });
+test('403 without challenge is access-denied and not scored', () => {
+  assert.ok(ids(originBlocked).includes('access-denied'));
+  assert.equal(originBlocked.outcome, 'blocked');
+  assert.equal(originBlocked.grade, null);
+  assert.equal(originBlocked.score, null);
 });
 test('hardened: finds protected resource metadata', () => {
   assert.ok(!ids(hardenedNoAuth).includes('prm-missing'));
@@ -182,9 +193,9 @@ test('unreachable: exports still work and say not scored', () => {
   const pdfText = new TextDecoder().decode(reportToPdf(dead));
   assert.ok(pdfText.includes('Not scored: endpoint unreachable'));
   const xlsxText = new TextDecoder().decode(reportToXlsx(dead));
-  assert.ok(xlsxText.includes('not scored (unreachable)'));
+  assert.ok(xlsxText.includes('Not scored: endpoint unreachable'));
   const html = reportToHtml(dead);
-  assert.ok(html.includes('Not scored (endpoint unreachable)'));
+  assert.ok(html.includes('Not scored: endpoint unreachable'));
   assert.ok(reportToCsv(dead).includes('unreachable'));
 });
 

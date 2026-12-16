@@ -186,7 +186,10 @@ function renderReport(report) {
     parts.push(`<div class="grade"><span class="grade-letter" style="color:var(--info)">?</span><span class="grade-score">not scored</span></div>`);
     parts.push(`<div class="sev-counts"><span class="chip">Scan did not complete</span></div>`);
     parts.push(`</div>`);
-    parts.push(`<p style="margin:12px 0 0;color:var(--muted)">The endpoint could not be reached from this browser, so there is no security judgement to give. The most common causes are a wrong URL, a plain-HTTP target blocked as mixed content on this HTTPS page, DNS failure, or a certificate the browser rejects. No grade is shown because an unreachable server is not a clean server.</p>`);
+    const explanation = report.outcome === 'blocked'
+      ? 'The server refused the request (HTTP 401 or 403). For a 403 without an auth challenge, Origin validation probably rejected this page, which is the correct posture for a server that does not want arbitrary browser origins. Nothing was inspected, so no grade is given. Use the CLI with a token or from a trusted network position for these.'
+      : 'The endpoint could not be reached from this browser, so there is no security judgement to give. The most common causes are a wrong URL, a plain-HTTP target blocked as mixed content on this HTTPS page, DNS failure, or a certificate the browser rejects. No grade is shown because an unreachable server is not a clean server.';
+    parts.push(`<p style="margin:12px 0 0;color:var(--muted)">${esc(explanation)}</p>`);
     parts.push(`<dl><dt>endpoint</dt><dd>${esc(report.url)}</dd><dt>attempted</dt><dd>${esc(report.finishedAt.replace('T', ' ').slice(0, 19))} UTC · ${esc(report.mode)} mode</dd></dl>`);
     parts.push(`</div>`);
     parts.push(`<div class="findings">`);
