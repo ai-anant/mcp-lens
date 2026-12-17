@@ -199,7 +199,13 @@ async function runAudit(url, tokenRaw) {
   reportEl.innerHTML = '';
   dlRow.hidden = true;
   dlRow.innerHTML = '';
-  progressEl.textContent = `Auditing ${url}…`;
+  const setProgress = (text) => {
+    progressEl.hidden = false;
+    progressEl.className = 'report-progress scanning';
+    progressEl.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${esc(text)}</span>`;
+  };
+  setProgress(`Scanning ${url}…`);
+  $('#report-heading').textContent = `Auditing ${url}`;
   showView('report');
   try {
     const report = await scan({
@@ -207,15 +213,21 @@ async function runAudit(url, tokenRaw) {
       mode: 'browser',
       authHeader: token || null,
       onProgress: (ev) => {
-        if (ev.type === 'step') progressEl.textContent = `Auditing ${url}: ${ev.message.toLowerCase()}…`;
+        if (ev.type === 'step') setProgress(`Scanning ${url}: ${ev.message.toLowerCase()}…`);
       },
     });
     currentReport = report;
+    progressEl.className = 'report-progress';
     progressEl.textContent = '';
+    progressEl.hidden = true;
+    $('#report-heading').textContent = 'Audit report';
     renderReport(report);
     renderDownloads(report);
   } catch (err) {
+    progressEl.className = 'report-progress';
     progressEl.textContent = '';
+    progressEl.hidden = true;
+    $('#report-heading').textContent = 'Audit report';
     reportEl.innerHTML = `<div class="error-box">${esc(err && err.message ? err.message : String(err))}</div>`;
   } finally {
     scanning = false;

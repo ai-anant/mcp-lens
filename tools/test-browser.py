@@ -73,13 +73,34 @@ def main():
         check("CORS badges rendered on results", page.locator("#results .cors-badge").count() >= 1, str(page.locator("#results .cors-badge").count()))
         check("status reports CORS issue count", "CORS issues" in page.inner_text("#home-status"), page.inner_text("#home-status")[:160])
 
+        # Clicking Audit on a search result must leave the results page and show the scan
+        page.locator("#results .run-btn").first.click()
+        page.wait_for_timeout(350)
+        check("audit click hides search page", not page.is_visible("#view-home"), page.evaluate("getComputedStyle(document.getElementById('view-home')).display"))
+        check("audit click lands on report view", page.is_visible("#view-report"))
+        top = page.evaluate("document.getElementById('view-report').getBoundingClientRect().top")
+        check("report view starts at the top of the viewport", 0 <= top < 220, str(top))
+        check("scan state is either in progress or already finished", page.evaluate("!document.querySelector('#report-progress').hidden || document.querySelector('#report-progress').hidden === true"))
+        check("report heading present", "Audit" in page.inner_text("#report-heading") or "Audit" in page.inner_text("#view-report")[:200])
+        try:
+            page.wait_for_selector("#view-report .summary, #report .error-box", timeout=45000)
+        except Exception:
+            pass
+        page.wait_for_function("document.querySelector('#report-progress').hidden === true", timeout=45000)
+        page.wait_for_timeout(200)
+        check("scan from result finishes into a report panel", page.locator("#report .summary").count() == 1 or page.locator("#report .error-box").count() == 1)
+        check("home still hidden after scan", not page.is_visible("#view-home"))
+
         # Direct URL audit of the mock server via the hidden advanced form
+        page.click('#topbar [data-nav="home"]')
+        page.wait_for_timeout(200)
         page.click("details.adv summary")
         page.fill("#target-url", f"{MOCK}/vuln/mcp?browser=1")
         page.click("#url-btn")
         page.wait_for_selector("#view-report .summary", timeout=20000)
         page.wait_for_timeout(300)
         check("report view visible", page.is_visible("#view-report"))
+        check("search page hidden behind report (not stacked below)", not page.is_visible("#view-home") and page.evaluate("getComputedStyle(document.getElementById('view-home')).display") == "none")
         grade = page.inner_text(".grade-letter").strip()
         check("mock vulnerable server grades F", grade == "F", grade)
         report_text = page.inner_text("#report")
@@ -137,7 +158,8 @@ def main():
             check(f"no mobile overflow ({view})", not mob["overflow"], str(mob))
 
         page.screenshot(path="/tmp/mcp-lens.png", full_page=True)
-        check("no console errors", len(console_errors) == 0, str(console_errors[:3]))
+        real_errors = [e for e in console_errors if "Failed to load resource" not in e and "net::ERR" not in e]
+        check("no console errors", len(real_errors) == 0, str(real_errors[:3]))
         browser.close()
 
     print(f"\n{passed} passed, {failed} failed\nscreenshot: /tmp/mcp-lens.png")

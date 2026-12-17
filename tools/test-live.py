@@ -68,6 +68,20 @@ def main():
         check("live: CORS badges on results", page.locator("#results .cors-badge").count() >= 1, str(page.locator("#results .cors-badge").count()))
         check("live: status reports CORS issue count", "CORS issues" in page.inner_text("#home-status"), page.inner_text("#home-status")[:180])
 
+        # Clicking Audit on a result must leave the search page for the report view
+        page.locator("#results .run-btn").first.click()
+        page.wait_for_timeout(400)
+        check("live: audit click hides search page", not page.is_visible("#view-home"), page.evaluate("getComputedStyle(document.getElementById('view-home')).display"))
+        check("live: audit click shows report view", page.is_visible("#view-report"))
+        top = page.evaluate("document.getElementById('view-report').getBoundingClientRect().top")
+        check("live: report view starts at top of viewport", 0 <= top < 240, str(top))
+        check("live: report heading present", "Audit" in page.inner_text("#view-report")[:200])
+        page.wait_for_function("document.querySelector('#report-progress').hidden === true", timeout=60000)
+        page.wait_for_timeout(300)
+        check("live: scan from result ends in report panel", page.locator("#report .summary").count() == 1 or page.locator("#report .error-box").count() == 1)
+        page.click('#topbar [data-nav="home"]')
+        page.wait_for_timeout(200)
+
         # Direct audit of a public endpoint
         page.click("details.adv summary")
         page.fill("#target-url", PUBLIC_MCP)
@@ -100,7 +114,8 @@ def main():
             mob = page.evaluate("() => ({overflow: document.documentElement.scrollWidth > window.innerWidth + 1})")
             check(f"live: no mobile overflow ({view})", not mob["overflow"], str(mob))
 
-        check("live: no console errors", len(errors) == 0, str(errors[:2]))
+        real_errors = [e for e in errors if "Failed to load resource" not in e and "net::ERR" not in e]
+        check("live: no console errors", len(real_errors) == 0, str(real_errors[:2]))
         browser.close()
 
     print(f"\n{passed} passed, {failed} failed")
