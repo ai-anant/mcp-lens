@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Lens</title>
+<meta name="description" content="Search MCP servers, audit their security, export the report as JSON, Excel, PDF or CSV.">
+<meta name="color-scheme" content="light">
+<!-- Privacy-friendly analytics by Plausible -->
+<script async src="https://plausible.io/js/pa-sjpKwHVg4d1VODUkOil7t.js"></script>
+<script>
+  window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+  plausible.init()
+</script>
+<link rel="stylesheet" href="assets/app.9f2d16ad33.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar" hidden>
+  <div class="wrap topbar-row">
+    <button type="button" class="brand-small" data-nav="home">MCP<span>&nbsp;Lens</span></button>
+    <nav class="tiny-nav" aria-label="Sections">
+      <button type="button" data-nav="home">New search</button>
+      <button type="button" data-nav="top10">Top 10</button>
+      <button type="button" data-nav="attacks">Attacks</button>
+      <button type="button" data-nav="defences">Defences</button>
+      <button type="button" data-nav="marketplaces">Marketplaces</button>
+      <button type="button" data-nav="cli">CLI</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="cors-meta" data-src="assets/cors.b9bc83ecf2.json" hidden></div>
+  <!-- ============================================================ HOME -->
+  <section id="view-home">
+    <div class="home">
+      <h1 class="wordmark">MCP<span>&nbsp;Lens</span></h1>
+      <p class="tagline">Search MCP servers. Audit them. Export the report.</p>
+      <form id="search-form" class="search-box" role="search" novalidate>
+        <svg class="search-ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/><line x1="16.4" y1="16.4" x2="21" y2="21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="q" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search MCP servers, or paste an endpoint URL" aria-label="Search MCP servers or paste an endpoint URL" autofocus>
+        <button type="submit" id="search-btn">Search</button>
+      </form>
+      <div class="home-links">
+        <details class="adv">
+          <summary>Audit a URL directly</summary>
+          <form id="url-form" class="url-form" novalidate>
+            <input id="target-url" type="url" name="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://mcp.example.com/mcp" aria-label="MCP endpoint URL">
+            <input id="target-token" type="password" name="token" autocomplete="off" spellcheck="false" placeholder="Bearer token (optional, stays in this tab)" aria-label="Optional bearer token">
+            <button type="submit" id="url-btn">Run audit</button>
+          </form>
+        </details>
+      </div>
+      <p class="home-status" id="home-status" aria-live="polite"></p>
+      <div id="results" class="results"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================== REPORT -->
+  <section id="view-report" hidden>
+    <h1 class="page-title" id="report-heading">Audit report</h1>
+    <div id="report-progress" class="report-progress" aria-live="polite"></div>
+    <div id="download-row" class="dl-row" hidden></div>
+    <div id="report"></div>
+  </section>
+
+  <!-- =========================================================== TOP 10 -->
+  <section id="view-top10" hidden>
+    <h1 class="page-title">OWASP MCP Top 10 and the documents behind this catalogue</h1>
+    <p class="kb-intro" id="top10-intro"></p>
+    <ol class="top10-list" id="top10-list"></ol>
+    <h2 class="page-sub">Catalogued documents</h2>
+    <p class="kb-intro">The lists, guides and disclosures this catalogue was built from. Each card says what the document contributes; the specification links carry the revision they were checked against.</p>
+    <div class="findings" id="docs-list"></div>
+  </section>
+
+  <!-- ========================================================== ATTACKS -->
+  <section id="view-attacks" hidden>
+    <div class="kb-layout">
+      <nav class="kb-nav" id="attacks-nav" aria-label="Attack categories"></nav>
+      <div>
+        <h1 class="page-title">Attacks on MCP servers</h1>
+        <p class="kb-intro">The attack classes catalogued from the MCP specification security pages, published research and disclosed incidents. Each entry states what the attack is, how it is carried out, the defensive control that addresses it and the concrete remediation. The scanner links each finding back to the entries it belongs to.</p>
+        <div id="attacks-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= DEFENCES -->
+  <section id="view-defences" hidden>
+    <h1 class="page-title">Defences and remediation</h1>
+    <p class="kb-intro">The same catalogue, read from the defensive side: one card per control area with the failure it prevents and the baseline an operator can check.</p>
+    <div id="defences-list"></div>
+  </section>
+
+  <!-- ====================================================== MARKETPLACES -->
+  <section id="view-marketplaces" hidden>
+    <h1 class="page-title">MCP marketplaces and stores</h1>
+    <p class="kb-intro">Where MCP servers are listed today. This page searches the <a href="https://registry.modelcontextprotocol.io/" target="_blank" rel="noreferrer noopener">Official MCP Registry</a> live from the main search box (public API, CORS open, no key). The others do not expose a browser-callable search, so the links open them in a new tab. A listing anywhere is not a security review.</p>
+    <div class="findings" id="marketplaces-list"></div>
+  </section>
+
+  <!-- ============================================================== CLI -->
+  <section id="view-cli" hidden>
+    <h1 class="page-title">Run the deeper checks locally</h1>
+    <p class="kb-intro">The browser page is deliberately limited to what a page can observe. The CLI runs the same engine and adds the probes a browser cannot send: forged <code>Origin</code> headers, CORS header inspection, invalid session ids, malformed JSON bodies, HTTP security headers. It also supports the same report exports as JSON output and markdown.</p>
+
+    <div class="doc-cols">
+      <div>
+        <h2 class="page-sub">Install and run</h2>
+        <div class="cli-block"><pre>git clone https://github.com/ai-anant/mcp-lens.git
+cd mcp-lens
+node src/cli.js https://mcp.example.com/mcp</pre></div>
+        <p>Node 20 or newer, nothing else for the CLI.</p>
+        <div class="cli-block"><pre># authenticated server
+node src/cli.js https://mcp.example.com/mcp --token "Bearer $TOKEN"
+
+# machine readable report
+node src/cli.js https://mcp.example.com/mcp --json &gt; report.json
+
+# markdown report for a write-up
+node src/cli.js https://mcp.example.com/mcp --md report.md</pre></div>
+        <h2 class="page-sub">What it adds over the page</h2>
+        <ul>
+          <li><strong>Origin validation.</strong> Sends an <code>Origin</code> from an unrelated site. The spec requires 403 for invalid origins since 2025-11-25.</li>
+          <li><strong>CORS headers.</strong> Reads <code>Access-Control-Allow-Origin</code>, credentials, exposed headers and the preflight response.</li>
+          <li><strong>Session probes.</strong> Unknown session ids must be rejected.</li>
+          <li><strong>Error handling.</strong> Truncated JSON and unknown methods expose stack traces and paths.</li>
+          <li><strong>Security headers.</strong> HSTS, content type options, server banners.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="page-sub">Try it against the mock servers</h2>
+        <p>The test suite starts local mock servers, one deliberately insecure and one hardened, and asserts the expected findings fire and do not.</p>
+        <div class="cli-block"><pre>npm test</pre></div>
+        <h2 class="page-sub">Scope and ethics</h2>
+        <p>Run the scanner only against servers you operate or have permission to test. The checks are active: they send requests, forge headers and attempt malformed input. They do not call tools, so they do not trigger side effects, but every check is still a request against someone's service.</p>
+        <h2 class="page-sub">What it does not do</h2>
+        <ul>
+          <li>It does not call <code>tools/call</code>, so it cannot prove a tool's behaviour.</li>
+          <li>It does not test the authorization server's token validation.</li>
+          <li>It does not attempt brute force, rate limit measurement or multi-tenant isolation.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>MCP Lens · static page and Node CLI sharing one scan engine</span>
+    <span class="footer-links">
+      <a href="#top10" data-nav="top10">Top 10</a>
+      <a href="#attacks" data-nav="attacks">Attacks</a>
+      <a href="#defences" data-nav="defences">Defences</a>
+      <a href="#marketplaces" data-nav="marketplaces">Marketplaces</a>
+      <a href="#cli" data-nav="cli">CLI</a>
+      <a href="https://github.com/ai-anant/mcp-lens" target="_blank" rel="noreferrer noopener">GitHub</a>
+      <span>GPL-3.0</span>
+    </span>
+  </div>
+</footer>
+
+<script type="module" src="assets/app.1fe16a4526.js"></script>
+</body>
+</html>
